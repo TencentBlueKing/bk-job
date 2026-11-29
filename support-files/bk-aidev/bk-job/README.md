@@ -77,7 +77,7 @@ Agent 只引用 MCP，不创建 MCP。MCP Server 由 API 网关侧同步产生�
 
 ## 同步方式
 
-镜像中已内置 `bkai-init`（基础镜像 `bk-aidev-init:0.1.5`），同步等价于：
+镜像中已内置 `bkai-init`（基础镜像 `bk-aidev-init:0.1.7`），同步等价于：
 
 ```bash
 bkai-init validate -f /bk-job/bkai.yaml --space "$SPACE_ID"

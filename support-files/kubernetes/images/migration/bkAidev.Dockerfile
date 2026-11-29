@@ -1,6 +1,6 @@
 # AIDEV 资源同步镜像，基础镜像由 AIDEV 平台提供，其中已内置 bkai-init
 # 另需基础镜像中带有 python3，用于同步前渲染资源文件中的占位符（bin/render_placeholders.py）
-FROM hub.bktencent.com/blueking/bk-aidev-init:0.1.5
+FROM mirrors.tencent.com/build/blueking/bk-aidev-init:0.1.7
 
 # 开启 KMS 时 sync-bkaidev.sh 用 bk-kms-sdk 解密 migration 信封。构建阶段用 root 安装，运行仍是 10001。
 USER root
