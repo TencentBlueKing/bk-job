@@ -5,6 +5,7 @@
     :before-nimbus-click="handleBeforeNimbusClick"
     :default-width="defaultWidth"
     :enable-popup="false"
+    :request-options="requestOptions"
     :url="apiUrl" />
 </template>
 <script setup>
@@ -23,6 +24,11 @@
 
 
   const defaultWidth = window.innerWidth * 0.33;
+  const requestOptions = {
+    headers: () => ({
+      'X-Bk-Tenant-Id': window.PROJECT_CONFIG.TENANT_ID,
+    }),
+  };
   const route = useRoute();
 
   const curentScope =  `${window.PROJECT_CONFIG.SCOPE_TYPE}__${window.PROJECT_CONFIG.SCOPE_ID}`;
