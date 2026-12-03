@@ -11,7 +11,7 @@
   "resource_types": [
     {"id": "biz", "name": "业务"},
     {"id": "biz_set", "name": "业务集"},
-    {"id": "tenant_set", "name": "租户集", "_comment": "多租户才有"},
+    {"id": "tenant_set", "name": "租户集", "tenant_id": "system", "_comment": "多租户才有，仅 system 租户可见"},
     {"id": "biz_dynamic_group", "name": "业务（动态分组视图）"},
     {"id": "biz_container", "name": "业务（容器视图）"},
 

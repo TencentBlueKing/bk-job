@@ -68,12 +68,16 @@ def render_system(system, app_code, job_host, managers):
     rendered["clients"] = clients
     rendered["managers"] = managers
     callback_url = rendered.get("callback_url") or ""
-    rendered["callback_url"] = callback_url.replace("{{JOB_HOST}}", job_host.rstrip("/"))
+    rendered["callback_url"] = callback_url.replace(
+        "{{JOB_HOST}}", job_host.rstrip("/")
+    )
     return rendered
 
 
 RESOURCE_TYPES_PATH = "/api/v1/open/model/systems/{system_id}/resource-types/"
-RESOURCE_TYPE_PATH = "/api/v1/open/model/systems/{system_id}/resource-types/{resource_type_id}/"
+RESOURCE_TYPE_PATH = (
+    "/api/v1/open/model/systems/{system_id}/resource-types/{resource_type_id}/"
+)
 ACTIONS_PATH = "/api/v1/open/model/systems/{system_id}/actions/"
 ACTION_PATH = "/api/v1/open/model/systems/{system_id}/actions/{action_id}/"
 ROLES_PATH = "/api/v1/open/model/systems/{system_id}/roles/"
@@ -88,6 +92,8 @@ def clean_resource_types(resource_types):
         payload = {"id": item["id"], "name": item["name"]}
         if item.get("ancestors"):
             payload["ancestors"] = item["ancestors"]
+        if item.get("tenant_id"):
+            payload["tenant_id"] = item["tenant_id"]
         cleaned.append(payload)
     return cleaned
 
@@ -100,7 +106,9 @@ def diff_resource_types(desired, remote):
     """Compare local resource types with IAM. Update only when ancestors change."""
     remote_by_id = {item["id"]: item for item in remote}
     to_create = [item for item in desired if item["id"] not in remote_by_id]
-    to_delete = [item for item in remote if item["id"] not in {d["id"] for d in desired}]
+    to_delete = [
+        item for item in remote if item["id"] not in {d["id"] for d in desired}
+    ]
     to_update = []
     unchanged = []
     for item in desired:
@@ -151,7 +159,9 @@ def diff_actions(desired, remote):
     """Compare local actions with IAM. Update only when resource_type_id changes."""
     remote_by_id = {item["id"]: item for item in remote}
     to_create = [item for item in desired if item["id"] not in remote_by_id]
-    to_delete = [item for item in remote if item["id"] not in {d["id"] for d in desired}]
+    to_delete = [
+        item for item in remote if item["id"] not in {d["id"] for d in desired}
+    ]
     to_update = []
     unchanged = []
     for item in desired:
@@ -187,7 +197,9 @@ def clean_roles(roles, actions):
             resource_type_id = action.get("resource_type_id") or ""
             spec = action_by_id.get(action_id)
             if spec is None:
-                raise ValueError("role %s references unknown action %s" % (role.get("id"), action_id))
+                raise ValueError(
+                    "role %s references unknown action %s" % (role.get("id"), action_id)
+                )
             expected = spec.get("resource_type_id") or ""
             if resource_type_id != expected:
                 raise ValueError(
@@ -215,7 +227,9 @@ def role_action_payload(action):
 def diff_roles(desired, remote):
     remote_by_id = {item["id"]: item for item in remote}
     to_create = [item for item in desired if item["id"] not in remote_by_id]
-    to_delete = [item for item in remote if item["id"] not in {d["id"] for d in desired}]
+    to_delete = [
+        item for item in remote if item["id"] not in {d["id"] for d in desired}
+    ]
     existing = []
     for item in desired:
         remote_item = remote_by_id.get(item["id"])
@@ -228,7 +242,11 @@ def diff_role_actions(desired_actions, remote_actions):
     """Match role actions by id; recreate when the same action has a different resource_type_id."""
     remote_by_id = {item["id"]: item for item in remote_actions}
     to_create = [item for item in desired_actions if item["id"] not in remote_by_id]
-    to_delete = [item for item in remote_actions if item["id"] not in {d["id"] for d in desired_actions}]
+    to_delete = [
+        item
+        for item in remote_actions
+        if item["id"] not in {d["id"] for d in desired_actions}
+    ]
     to_recreate = []
     for item in desired_actions:
         remote_item = remote_by_id.get(item["id"])
@@ -252,7 +270,9 @@ def clean_instance_views(instance_views):
 
 
 class IamV4Client(object):
-    def __init__(self, app_code, app_secret, gateway_url, dry_run=False, delete_cascade=False):
+    def __init__(
+        self, app_code, app_secret, gateway_url, dry_run=False, delete_cascade=False
+    ):
         self.app_code = app_code
         self.app_secret = app_secret
         self.gateway_url = gateway_url.rstrip("/")
@@ -349,15 +369,21 @@ class IamV4Client(object):
         return self._list_all(RESOURCE_TYPES_PATH.format(system_id=system_id))
 
     def register_resource_types(self, system_id, resource_types):
-        return self.post(RESOURCE_TYPES_PATH.format(system_id=system_id), resource_types)
+        return self.post(
+            RESOURCE_TYPES_PATH.format(system_id=system_id), resource_types
+        )
 
     def update_resource_type(self, system_id, resource_type_id, data):
-        path = RESOURCE_TYPE_PATH.format(system_id=system_id, resource_type_id=resource_type_id)
+        path = RESOURCE_TYPE_PATH.format(
+            system_id=system_id, resource_type_id=resource_type_id
+        )
         ok, message, _body = self._call("put", path, data=data)
         return ok, message
 
     def delete_resource_type(self, system_id, resource_type_id):
-        path = RESOURCE_TYPE_PATH.format(system_id=system_id, resource_type_id=resource_type_id)
+        path = RESOURCE_TYPE_PATH.format(
+            system_id=system_id, resource_type_id=resource_type_id
+        )
         ok, message, _body = self._call("delete", path)
         return ok, message
 
@@ -485,14 +511,18 @@ def sync_resource_types(client, system_id, desired, ignore_fail):
         if ok:
             log_change("更新", "资源类型", item["id"], client.dry_run)
         else:
-            return accept_step(False, message, "更新 资源类型 %s" % item["id"], ignore_fail)
+            return accept_step(
+                False, message, "更新 资源类型 %s" % item["id"], ignore_fail
+            )
 
     for item in order_resource_types_for_delete(to_delete):
         ok, message = client.delete_resource_type(system_id, item["id"])
         if ok:
             log_change("删除", "资源类型", item["id"], client.dry_run)
         else:
-            return accept_step(False, message, "删除 资源类型 %s" % item["id"], ignore_fail)
+            return accept_step(
+                False, message, "删除 资源类型 %s" % item["id"], ignore_fail
+            )
     return True
 
 
@@ -548,14 +578,19 @@ def sync_existing_role(client, system_id, desired, remote, ignore_fail):
 
     if to_recreate:
         action_ids = [action["id"] for action in to_recreate]
-        step = "角色 %s 操作 %s 关联资源类型改变，删除后重新创建" % (role_id, ",".join(action_ids))
+        step = "角色 %s 操作 %s 关联资源类型改变，删除后重新创建" % (
+            role_id,
+            ",".join(action_ids),
+        )
         ok, message = client.delete_role_actions(system_id, role_id, action_ids)
         if not ok:
             if not accept_step(False, message, step, ignore_fail):
                 return False
         else:
             ok, message = client.create_role_actions(
-                system_id, role_id, [role_action_payload(action) for action in to_recreate]
+                system_id,
+                role_id,
+                [role_action_payload(action) for action in to_recreate],
             )
             if ok:
                 log_mutation(step, client.dry_run)
@@ -567,7 +602,9 @@ def sync_existing_role(client, system_id, desired, remote, ignore_fail):
         ok, message = client.delete_role_actions(system_id, role_id, action_ids)
         if ok:
             for action_id in action_ids:
-                log_mutation("角色 %s 删除 操作 %s" % (role_id, action_id), client.dry_run)
+                log_mutation(
+                    "角色 %s 删除 操作 %s" % (role_id, action_id), client.dry_run
+                )
         elif not accept_step(False, message, "角色 %s 删除操作" % role_id, ignore_fail):
             return False
 
@@ -577,7 +614,9 @@ def sync_existing_role(client, system_id, desired, remote, ignore_fail):
         )
         if ok:
             for action in to_create:
-                log_mutation("角色 %s 新增 操作 %s" % (role_id, action["id"]), client.dry_run)
+                log_mutation(
+                    "角色 %s 新增 操作 %s" % (role_id, action["id"]), client.dry_run
+                )
         elif not accept_step(False, message, "角色 %s 新增操作" % role_id, ignore_fail):
             return False
     return True
@@ -599,7 +638,9 @@ def sync_roles(client, system_id, desired, ignore_fail):
             return False
 
     for desired_role, remote_role in existing:
-        if not sync_existing_role(client, system_id, desired_role, remote_role, ignore_fail):
+        if not sync_existing_role(
+            client, system_id, desired_role, remote_role, ignore_fail
+        ):
             return False
 
     for item in to_delete:
@@ -613,7 +654,15 @@ def sync_roles(client, system_id, desired, ignore_fail):
 
 
 def do_migrate(
-    model_dir, gateway_url, app_code, app_secret, job_host, managers, ignore_fail, dry_run=False, delete_cascade=False
+    model_dir,
+    gateway_url,
+    app_code,
+    app_secret,
+    job_host,
+    managers,
+    ignore_fail,
+    dry_run=False,
+    delete_cascade=False,
 ):
     try:
         payloads = load_model_payloads(model_dir, app_code, job_host, managers)
@@ -622,7 +671,11 @@ def do_migrate(
         return False
 
     client = IamV4Client(
-        app_code, app_secret, gateway_url, dry_run=dry_run, delete_cascade=delete_cascade
+        app_code,
+        app_secret,
+        gateway_url,
+        dry_run=dry_run,
+        delete_cascade=delete_cascade,
     )
     system_id = payloads["system_id"]
 
@@ -630,7 +683,9 @@ def do_migrate(
     ok, message = client.register_system(payloads["system"])
     skip_if_failed(ok, message, "register system [%s]" % system_id)
 
-    if not sync_resource_types(client, system_id, payloads["resource_types"], ignore_fail):
+    if not sync_resource_types(
+        client, system_id, payloads["resource_types"], ignore_fail
+    ):
         return False
 
     if not sync_actions(client, system_id, payloads["actions"], ignore_fail):
@@ -642,9 +697,14 @@ def do_migrate(
     for resource_type_id, views in payloads["instance_views"].items():
         if not views:
             continue
-        ok, message = client.register_instance_selections(system_id, resource_type_id, views)
+        ok, message = client.register_instance_selections(
+            system_id, resource_type_id, views
+        )
         skip_if_failed(
-            ok, message, "register instance selections type=%s count=%s" % (resource_type_id, len(views))
+            ok,
+            message,
+            "register instance selections type=%s count=%s"
+            % (resource_type_id, len(views)),
         )
     return True
 
@@ -655,18 +715,32 @@ def resolve_model_dir(base_dir, tenant_enabled):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Register IAM v4 permission model for bk-job")
-    parser.add_argument("-t", dest="gateway_url", required=True, help="IAM v4 API gateway url")
+    parser = argparse.ArgumentParser(
+        description="Register IAM v4 permission model for bk-job"
+    )
+    parser.add_argument(
+        "-t", dest="gateway_url", required=True, help="IAM v4 API gateway url"
+    )
     parser.add_argument("-a", dest="app_code", required=True, help="bk app code")
     parser.add_argument("-s", dest="app_secret", required=True, help="bk app secret")
-    parser.add_argument("--job-host", dest="job_host", required=True, help="Job API url used as callback host")
+    parser.add_argument(
+        "--job-host",
+        dest="job_host",
+        required=True,
+        help="Job API url used as callback host",
+    )
     parser.add_argument(
         "--tenant-enabled",
         dest="tenant_enabled",
         default="false",
         help="true to use tenant_enable model, otherwise tenant_disable",
     )
-    parser.add_argument("--managers", dest="managers", default="", help="comma-separated system managers")
+    parser.add_argument(
+        "--managers",
+        dest="managers",
+        default="",
+        help="comma-separated system managers",
+    )
     parser.add_argument(
         "--ignore-fail",
         dest="ignore_fail",
