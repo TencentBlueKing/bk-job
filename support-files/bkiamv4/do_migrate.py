@@ -88,6 +88,8 @@ def clean_resource_types(resource_types):
         payload = {"id": item["id"], "name": item["name"]}
         if item.get("ancestors"):
             payload["ancestors"] = item["ancestors"]
+        if item.get("tenant_id"):
+            payload["tenant_id"] = item["tenant_id"]
         cleaned.append(payload)
     return cleaned
 
