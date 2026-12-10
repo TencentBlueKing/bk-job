@@ -422,20 +422,12 @@
 </script>
 <style lang="postcss">
   body.no-business-permission:not(.admin-permission) {
-    .jb-navigation-side{
+    .jb-navigation-side {
       display: none !important;
     }
 
-    .jb-navigation-main{
+    .jb-navigation-main {
       margin-left: 0 !important;
-
-      & > .scroll-faker{
-        width: unset !important;
-      }
-    }
-
-    .jb-navigation-content{
-      width: 100% !important;
     }
   }
 
@@ -449,6 +441,7 @@
     .top-menu-box {
       display: flex;
       padding: 0 4px;
+      white-space: nowrap;
 
       .top-menu-item {
         padding: 0 20px;

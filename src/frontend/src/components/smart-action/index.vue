@@ -177,7 +177,7 @@
   .smart {
     position: fixed;
     right: 0;
-    bottom: 0;
+    bottom: var(--job-horizontal-scrollbar-height, 0);
     left: 0;
     z-index: 998;
     display: flex;

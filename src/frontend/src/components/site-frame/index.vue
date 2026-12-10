@@ -29,11 +29,14 @@
   <div
     id="app"
     ref="root"
+    class="site-frame"
     :class="{
       'viewport-full': isViewportFull,
       'is-sidemenu-fixed': sideFixed,
     }">
-    <div class="jb-navigation">
+    <div
+      class="jb-navigation"
+      :style="{ minWidth: pageMinWidth }">
       <div class="jb-navigation-header">
         <div
           class="header-left"
@@ -75,9 +78,7 @@
         <scroll-faker
           ref="contentScroll"
           :style="scrollStyles">
-          <div
-            class="jb-navigation-content"
-            :style="contentStyles">
+          <div class="jb-navigation-content">
             <div class="navigation-content-wrapper">
               <slot />
             </div>
@@ -111,7 +112,7 @@
       return {
         isViewportFull: false,
         isSideHover: false,
-        pageWidth: PAGE_MIN_WIDTH,
+        pageMinWidth: `${PAGE_MIN_WIDTH}px`,
         sideLeftExpandWidth: 0,
       };
     },
@@ -125,7 +126,7 @@
         };
       },
       sideStyles() {
-        const height = `calc(100vh - ${SITE_HEADER_HEIGHT}px - var(--notice-height))`;
+        const height = `calc(100% - ${SITE_HEADER_HEIGHT}px)`;
         if (this.isSideHover) {
           return {
             width: `${this.sideLeftExpandWidth}px`,
@@ -141,18 +142,14 @@
       mainStyles() {
         return {
           marginLeft: `${this.realSideWidth}px`,
+          height: `calc(100% - ${SITE_HEADER_HEIGHT}px)`,
+          gridTemplateRows: `${CONTENT_HEADER_HEIGHT}px minmax(0, 1fr)`,
           zIndex: 1999,
         };
       },
       scrollStyles() {
         return {
-          width: `calc(100vw - ${this.realSideWidth}px)`,
-          height: `calc(100vh - ${SITE_HEADER_HEIGHT}px - ${CONTENT_HEADER_HEIGHT}px - var(--notice-height))`,
-        };
-      },
-      contentStyles() {
-        return {
-          width: `${this.pageWidth - this.realSideWidth}px`,
+          height: '100%',
         };
       },
     },
@@ -171,12 +168,22 @@
       },
     },
     mounted() {
-      this.init();
-      const resizeHandler = _.throttle(this.init, 100);
+      const scrollbarHeightProperty = '--job-horizontal-scrollbar-height';
+      const documentStyle = document.documentElement.style;
+      const { root } = this.$refs;
+      const updateLayout = () => {
+        this.init();
+        const scrollbarHeight = root.offsetHeight - root.clientHeight;
+        documentStyle.setProperty(scrollbarHeightProperty, `${scrollbarHeight}px`);
+      };
+      updateLayout();
+      const resizeHandler = _.throttle(updateLayout, 100);
       window.addEventListener('resize', resizeHandler);
 
       this.$once('hook:beforeDestroy', () => {
         window.removeEventListener('resize', resizeHandler);
+        resizeHandler.cancel();
+        documentStyle.removeProperty(scrollbarHeightProperty);
       });
     },
     methods: {
@@ -185,7 +192,6 @@
        */
       init() {
         const windowInnerWidth = window.innerWidth;
-        this.pageWidth = windowInnerWidth < PAGE_MIN_WIDTH ? PAGE_MIN_WIDTH : windowInnerWidth;
         this.sideLeftExpandWidth = windowInnerWidth < PAGE_MIDDLE_WIDTH ? SIDE_LEFT_EXPAND_SMALL_WIDTH : SIDE_LEFT_EXPAND_BIG_WIDTH;
       },
       /**
@@ -218,6 +224,11 @@
   };
 </script>
 <style lang="postcss">
+  .site-frame {
+    height: calc(100vh - var(--notice-height));
+    overflow: auto hidden;
+  }
+
   #app {
     &.viewport-full {
       .navigation-content-wrapper {
@@ -244,6 +255,8 @@
   }
 
   .jb-navigation {
+    position: relative;
+    height: 100%;
     line-height: 19px;
 
     .jb-navigation-header {
@@ -311,6 +324,11 @@
           }
         }
       }
+    }
+
+    .jb-navigation-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .jb-navigation-body-header {
