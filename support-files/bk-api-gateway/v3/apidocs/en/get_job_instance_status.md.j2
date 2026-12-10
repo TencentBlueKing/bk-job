@@ -6,13 +6,13 @@ Query job execution status based on job instance ID
 
 #### Query Parameters
 
-| Fields           | Type    | Required | Description                                                                                                                        |
-|------------------|---------|----------|------------------------------------------------------------------------------------------------------------------------------------|
-| bk_scope_type    | string  | yes      | Resource scope type. Optional values: biz - Business，biz_set - Business Set                                                        |
-| bk_scope_id      | string  | yes      | Resource scope ID. Corresponds to bk_scope_type, which means business ID or business set ID                                        |
-| bk_biz_id        | long    | yes      | Deprecated. Business ID. This field has been deprecated and replaced by the field bk_scope_type+bk_scope_id                        |
-| job_instance_id  | long    | yes      | Job instance ID                                                                                                                    |
-| return_ip_result | boolean | no       | Whether to return the task details on each ip corresponds to step_ip_result_list in the return result. The default value is false. |
+| Fields           | Type    | Required | Description                                                                                                                                                                                                                |
+|------------------|---------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| bk_scope_type    | string  | yes      | Resource scope type. Optional values: biz - Business，biz_set - Business Set                                                                                                                                                |
+| bk_scope_id      | string  | yes      | Resource scope ID. Corresponds to bk_scope_type, which means business ID or business set ID                                                                                                                                |
+| bk_biz_id        | long    | yes      | Deprecated. Business ID. This field has been deprecated and replaced by the field bk_scope_type+bk_scope_id                                                                                                                |
+| job_instance_id  | long    | yes      | Job instance ID                                                                                                                                                                                                            |
+| return_ip_result | boolean | no       | Whether to return task details for each IP in `step_ip_result_list`. Defaults to `false`. (Note: `true` applies only to host targets. If the execution targets include containers, use the V4 API to query their results.) |
 
 ### Example of request
 
@@ -101,18 +101,18 @@ Query job execution status based on job instance ID
 
 ##### step_instance
 
-| Fields              | Type   | Never null | Description                                                                                                                                                                                                                           |
-|---------------------|--------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| step_instance_id    | long   | yes        | Job step instance ID                                                                                                                                                                                                                  |
-| type                | int    | yes        | Step Type: 1. Script step; 2. File step; 4. SQL step                                                                                                                                                                                  |
-| name                | string | yes        | Step name                                                                                                                                                                                                                             |
-| status              | int    | yes        | Step status code. 1 - Pending; 2 - Running 3 - Successful; 4 - Failed; 5 - Skipped; 6 - Ignore Error; 7 - Waiting; 8 - Terminated; 9 - Abnormal; 10 - Terminating; 11 - Terminate Success; 13 - Termination Confirmed; 14 - Abandoned |
-| create_time         | long   | yes        | Job step instance creation time, Unix timestamp, in milliseconds                                                                                                                                                                      |
-| start_time          | long   | no         | Execution start time, Unix timestamp, in milliseconds                                                                                                                                                                                 |
-| end_time            | long   | no         | Execution end time, Unix timestamp, in milliseconds                                                                                                                                                                                   |
-| total_time          | int    | no         | Total elapsed time in milliseconds                                                                                                                                                                                                    |
-| execute_count       | int    | yes        | Step retry times                                                                                                                                                                                                                      |
-| step_ip_result_list | array  | no         | See step_ip_result for the task execution result of each host                                                                                                                                                                         |
+| Fields              | Type   | Never null | Description                                                                                                                                                                                                                                                        |
+|---------------------|--------|------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| step_instance_id    | long   | yes        | Job step instance ID                                                                                                                                                                                                                                               |
+| type                | int    | yes        | Step Type: 1. Script step; 2. File step; 4. SQL step                                                                                                                                                                                                               |
+| name                | string | yes        | Step name                                                                                                                                                                                                                                                          |
+| status              | int    | yes        | Step status code. 1 - Pending; 2 - Running 3 - Successful; 4 - Failed; 5 - Skipped; 6 - Ignore Error; 7 - Waiting; 8 - Terminated; 9 - Abnormal; 10 - Terminating; 11 - Terminate Success; 13 - Termination Confirmed; 14 - Abandoned                              |
+| create_time         | long   | yes        | Job step instance creation time, Unix timestamp, in milliseconds                                                                                                                                                                                                   |
+| start_time          | long   | no         | Execution start time, Unix timestamp, in milliseconds                                                                                                                                                                                                              |
+| end_time            | long   | no         | Execution end time, Unix timestamp, in milliseconds                                                                                                                                                                                                                |
+| total_time          | int    | no         | Total elapsed time in milliseconds                                                                                                                                                                                                                                 |
+| execute_count       | int    | yes        | Step retry times                                                                                                                                                                                                                                                   |
+| step_ip_result_list | array  | no         | Task execution results for each host. This field may be present only when `return_ip_result` is `true`. See `step_ip_result` for its definition. (Note: For container-only targets, this field returns an empty array. Use the V4 API to query container results.) |
 
 ##### step_ip_result
 
