@@ -363,7 +363,7 @@
 
     .footer-action {
       position: fixed;
-      bottom: 0;
+      bottom: var(--job-horizontal-scrollbar-height, 0);
       left: 0;
       display: flex;
       width: 100%;
