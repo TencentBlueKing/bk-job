@@ -74,21 +74,12 @@ public enum ScriptTypeEnum {
     }
 
     public static ScriptTypeEnum getTypeByExt(String ext) {
-        if (SHELL.ext.equals(ext)) {
-            return SHELL;
-        } else if (BAT.ext.equals(ext)) {
-            return BAT;
-        } else if (PERL.ext.equals(ext)) {
-            return PERL;
-        } else if (PYTHON.ext.equals(ext)) {
-            return PYTHON;
-        } else if (POWERSHELL.ext.equals(ext)) {
-            return POWERSHELL;
-        } else if (SQL.ext.equals(ext)) {
-            return SQL;
-        } else {
-            return null;
+        for (ScriptTypeEnum type : values()) {
+            if (type.ext.equalsIgnoreCase(ext)) {
+                return type;
+            }
         }
+        return null;
     }
 
     /**
