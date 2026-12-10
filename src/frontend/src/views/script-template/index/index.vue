@@ -198,9 +198,14 @@
       /**
        * @desc 切换脚本模板语言
        * @param {String} scriptLanguage 脚本语言
+       * @param {Boolean} isUpload 是否由上传脚本触发
        */
-      handleLangChange(scriptLanguage) {
+      handleLangChange(scriptLanguage, isUpload) {
         this.scriptLanguage = scriptLanguage;
+        // 上传时由编辑器写入文件内容，回填已保存的模板会覆盖它。
+        if (isUpload) {
+          return;
+        }
         setTimeout(() => {
           if (_.has(this.templateMap, this.scriptLanguage)) {
             this.$refs.editor.setValue(this.templateMap[this.scriptLanguage]);
