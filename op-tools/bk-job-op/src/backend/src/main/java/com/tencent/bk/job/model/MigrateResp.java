@@ -24,14 +24,17 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+@Schema(description = "业务环境迁移操作结果")
 @AllArgsConstructor
 @Data
 public class MigrateResp {
     /**
      * 操作结果
      */
+    @Schema(description = "操作结果")
     private boolean result;
 }

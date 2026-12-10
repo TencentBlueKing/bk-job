@@ -24,46 +24,55 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
  * 版本分支信息
  */
+@Schema(description = "版本分支信息")
 @Data
 public class VersionBranchDTO {
 
     /**
      * 版本分支，如 3.10.x / master
      */
+    @Schema(description = "版本分支，如 3.10.x / master")
     private String versionBranch;
 
     /**
      * 版本分支描述
      */
+    @Schema(description = "版本分支描述")
     private String description;
 
     /**
      * 对应开发分支，如 bk-dev_3.10.x
      */
+    @Schema(description = "对应开发分支，如 bk-dev_3.10.x")
     private String devBranch;
 
     /**
      * 开发分支部署流水线远程触发命令
      */
+    @Schema(description = "开发分支部署流水线远程触发命令")
     private String devBranchDeployPipelineCmd;
 
     /**
      * 上述命令的使用说明与示例
      */
+    @Schema(description = "上述命令的使用说明与示例")
     private String devBranchDeployPipelineCmdDesc;
 
     /**
      * 创建时间（毫秒时间戳）
      */
+    @Schema(description = "创建时间（毫秒时间戳）")
     private Long createTime;
 
     /**
      * 最后修改时间（毫秒时间戳）
      */
+    @Schema(description = "最后修改时间（毫秒时间戳）")
     private Long lastModifyTime;
 }
