@@ -1,0 +1,223 @@
+# coding:utf-8
+"""Offline regression tests for IAM v4 system model synchronization."""
+
+import json
+import os
+import unittest
+from unittest.mock import Mock, patch
+
+import do_migrate as migration
+
+
+SYSTEM_PATH = "/api/v1/open/rbac/model/systems/bk_job/"
+GATEWAY_URL = "https://iam.example.com/api/bkiam/prod"
+
+
+def response(status, body=None):
+    text = json.dumps(body) if body is not None else ""
+    return Mock(
+        status_code=status,
+        content=text.encode("utf-8"),
+        text=text,
+        url="",
+        json=Mock(return_value=body),
+    )
+
+
+class SystemSyncTest(unittest.TestCase):
+    def setUp(self):
+        self.client = migration.IamV4Client("bk_job", "test-secret", GATEWAY_URL)
+        self.desired = migration.render_system(
+            {
+                "id": "bk_job",
+                "name": "Job",
+                "clients": ["{{APP_CODE}}"],
+                "managers": ["{{MANAGERS}}"],
+                "callback_url": "{{JOB_HOST}}/iamv4/api/v1/callback",
+            },
+            "bk_job",
+            "https://job.example.com/",
+            [],
+        )
+
+    @patch.object(migration.requests, "request")
+    def test_existing_system_updates_callback_without_id_or_omitted_managers(
+        self, request
+    ):
+        request.side_effect = [
+            response(
+                200,
+                {
+                    "data": {
+                        "id": "bk_job",
+                        "callback_url": "",
+                        "managers": ["existing-admin"],
+                    }
+                },
+            ),
+            response(204),
+        ]
+        self.assertTrue(migration.sync_system(self.client, "bk_job", self.desired))
+        self.assertEqual(
+            [call[0][0] for call in request.call_args_list], ["GET", "PUT"]
+        )
+        args, kwargs = request.call_args_list[1]
+        self.assertEqual(args[1], GATEWAY_URL + SYSTEM_PATH)
+        self.assertEqual(
+            kwargs["json"],
+            {
+                "name": "Job",
+                "clients": ["bk_job"],
+                "callback_url": "https://job.example.com/iamv4/api/v1/callback",
+            },
+        )
+        self.assertEqual(kwargs["headers"]["X-Bk-Tenant-Id"], "system")
+        self.assertEqual(self.desired["id"], "bk_job")
+
+    @patch.object(migration.requests, "request")
+    def test_missing_system_is_created(self, request):
+        request.side_effect = [
+            response(404, {"error": {"code": "NOT_FOUND"}}),
+            response(201, {"data": {"id": "bk_job"}}),
+        ]
+        self.assertTrue(migration.sync_system(self.client, "bk_job", self.desired))
+        self.assertEqual(
+            [call[0][0] for call in request.call_args_list], ["GET", "POST"]
+        )
+        args, kwargs = request.call_args_list[1]
+        self.assertEqual(args[1], GATEWAY_URL + "/api/v1/open/rbac/model/systems/")
+        self.assertEqual(kwargs["json"], self.desired)
+
+    @patch.object(migration.requests, "request")
+    def test_failed_or_invalid_query_never_creates_system(self, request):
+        cases = [
+            response(401, {"error": {"code": "UNAUTHORIZED"}}),
+            response(500, {"error": {"code": "NOT_FOUND"}}),
+            response(404, {"error": {"code": "OTHER"}}),
+            response(404),
+            response(200),
+            response(200, []),
+            response(200, {"data": {}}),
+            response(200, {"data": {"id": "other_system"}}),
+            response(200, {"error": {"code": "NOT_FOUND"}}),
+        ]
+        for resp in cases:
+            with self.subTest(status=resp.status_code, body=resp.text):
+                request.reset_mock()
+                request.side_effect = None
+                request.return_value = resp
+                self.assertFalse(
+                    migration.sync_system(self.client, "bk_job", self.desired)
+                )
+                request.assert_called_once()
+                self.assertEqual(request.call_args[0][0], "GET")
+
+    @patch.object(migration.requests, "request")
+    def test_timeout_never_creates_system(self, request):
+        request.side_effect = migration.requests.exceptions.Timeout("timed out")
+        self.assertFalse(migration.sync_system(self.client, "bk_job", self.desired))
+        request.assert_called_once()
+
+    @patch.object(migration.requests, "request")
+    def test_update_requires_204_and_no_business_error(self, request):
+        for resp in [
+            response(400),
+            response(200),
+            response(204, {"error": {"message": "rejected"}}),
+        ]:
+            with self.subTest(status=resp.status_code, body=resp.text):
+                request.return_value = resp
+                ok, _message = self.client.update_system("bk_job", self.desired)
+                self.assertFalse(ok)
+
+    @patch.object(migration.requests, "request")
+    def test_create_requires_201_and_matching_id(self, request):
+        for resp in [
+            response(400),
+            response(200, {"data": {"id": "bk_job"}}),
+            response(201),
+            response(201, {"data": {"id": "other_system"}}),
+        ]:
+            with self.subTest(status=resp.status_code, body=resp.text):
+                request.return_value = resp
+                ok, _message = self.client.register_system(self.desired)
+                self.assertFalse(ok)
+
+    @patch.object(migration.requests, "request")
+    def test_dry_run_queries_but_never_writes(self, request):
+        self.client.dry_run = True
+        for resp in [
+            response(200, {"data": {"id": "bk_job"}}),
+            response(404, {"error": {"code": "NOT_FOUND"}}),
+        ]:
+            with self.subTest(status=resp.status_code):
+                request.reset_mock()
+                request.return_value = resp
+                self.assertTrue(
+                    migration.sync_system(self.client, "bk_job", self.desired)
+                )
+                request.assert_called_once()
+                self.assertEqual(request.call_args[0][0], "GET")
+
+    @patch.object(migration.requests, "request")
+    def test_explicit_mutable_fields_are_sent_including_empty_values(self, request):
+        request.return_value = response(204)
+        fields = {"id": "bk_job", "description": "", "managers": []}
+        self.assertTrue(self.client.update_system("bk_job", fields)[0])
+        self.assertEqual(
+            request.call_args[1]["json"], {"description": "", "managers": []}
+        )
+        rendered = migration.render_system(
+            self.desired, "bk_job", "https://job.example.com", ["admin"]
+        )
+        self.assertEqual(rendered["managers"], ["admin"])
+
+    @patch.object(migration.requests, "request")
+    @patch.object(migration, "sync_resource_types")
+    def test_system_failure_stops_migration_even_when_ignore_fail_is_true(
+        self, sync_types, request
+    ):
+        cases = [
+            [response(403)],
+            [response(200, {"data": {"id": "bk_job"}}), response(400)],
+            [response(404, {"error": {"code": "NOT_FOUND"}}), response(400)],
+        ]
+        for replies in cases:
+            with self.subTest(statuses=[resp.status_code for resp in replies]):
+                request.side_effect = replies
+                self.assertFalse(
+                    migration.do_migrate(
+                        os.path.join(os.path.dirname(__file__), "tenant_disable"),
+                        GATEWAY_URL,
+                        "bk_job",
+                        "test-secret",
+                        "https://job.example.com",
+                        [],
+                        ignore_fail=True,
+                    )
+                )
+                sync_types.assert_not_called()
+
+    def test_cli_exits_nonzero_on_system_failure(self):
+        args = [
+            "do_migrate.py",
+            "-t",
+            GATEWAY_URL,
+            "-a",
+            "bk_job",
+            "-s",
+            "test-secret",
+            "--job-host",
+            "https://job.example.com",
+        ]
+        with (
+            patch.object(migration.sys, "argv", args),
+            patch.object(migration, "do_migrate", return_value=False),
+        ):
+            with self.assertRaises(SystemExit) as exc:
+                migration.main()
+        self.assertEqual(exc.exception.code, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

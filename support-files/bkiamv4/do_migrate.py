@@ -66,7 +66,11 @@ def render_system(system, app_code, job_host, managers):
     for client in rendered.get("clients") or []:
         clients.append(app_code if client == "{{APP_CODE}}" else client)
     rendered["clients"] = clients
-    rendered["managers"] = managers
+    if managers:
+        rendered["managers"] = managers
+    else:
+        # An omitted --managers must not clear existing system managers on update.
+        rendered.pop("managers", None)
     callback_url = rendered.get("callback_url") or ""
     rendered["callback_url"] = callback_url.replace("{{JOB_HOST}}", job_host.rstrip("/"))
     return rendered
@@ -283,7 +287,15 @@ class IamV4Client(object):
             print("response status: %s" % resp.status_code)
             print("response body: %s" % (resp.text if resp.text else "<empty>"))
 
-    def _call(self, method, path, data=None, params=None):
+    def _call(
+        self,
+        method,
+        path,
+        data=None,
+        params=None,
+        expected_status=None,
+        allow_not_found=False,
+    ):
         url = "{host}{path}".format(host=self.gateway_url, path=path)
         if self.dry_run and method.upper() in ("POST", "PUT", "DELETE"):
             return True, "ok", None
@@ -298,14 +310,31 @@ class IamV4Client(object):
             self._log_api_failure(method, url, params, data, error=str(exc))
             return False, str(exc), None
         request_url = resp.url or url
+        if allow_not_found and resp.status_code == 404:
+            try:
+                body = resp.json()
+            except ValueError:
+                body = None
+            error = body.get("error") if isinstance(body, dict) else None
+            if isinstance(error, dict) and error.get("code") == "NOT_FOUND":
+                return True, "ok", None
+        if expected_status is not None and resp.status_code != expected_status:
+            self._log_api_failure(method, request_url, params, data, resp=resp)
+            return False, "status_code is %s" % resp.status_code, None
         if not (200 <= resp.status_code < 300):
             self._log_api_failure(method, request_url, params, data, resp=resp)
             return False, "status_code is %s" % resp.status_code, None
         if not resp.content:
+            if expected_status == 200:
+                self._log_api_failure(method, request_url, params, data, resp=resp)
+                return False, "empty json response", None
             return True, "ok", None
         try:
             body = resp.json()
         except ValueError:
+            self._log_api_failure(method, request_url, params, data, resp=resp)
+            return False, "invalid json response", None
+        if not isinstance(body, dict):
             self._log_api_failure(method, request_url, params, data, resp=resp)
             return False, "invalid json response", None
         error = body.get("error")
@@ -322,8 +351,40 @@ class IamV4Client(object):
         ok, message, _body = self._call("post", path, data=data)
         return ok, message
 
+    def get_system(self, system_id):
+        path = "/api/v1/open/rbac/model/systems/%s/" % system_id
+        ok, message, body = self._call(
+            "get", path, expected_status=200, allow_not_found=True
+        )
+        if not ok:
+            return False, message
+        if body is None:
+            # Only HTTP 404 with NOT_FOUND means the system is absent.
+            return True, None
+        system = body.get("data")
+        if not isinstance(system, dict) or system.get("id") != system_id:
+            return False, "retrieve system: response system ID does not match"
+        return True, system
+
     def register_system(self, system):
-        return self.post("/api/v1/open/rbac/model/systems/", system)
+        ok, message, body = self._call(
+            "post",
+            "/api/v1/open/rbac/model/systems/",
+            data=system,
+            expected_status=201,
+        )
+        if ok and not self.dry_run:
+            data = (body or {}).get("data")
+            if not isinstance(data, dict) or data.get("id") != system["id"]:
+                return False, "create system: response system ID does not match"
+        return ok, message
+
+    def update_system(self, system_id, system):
+        path = "/api/v1/open/rbac/model/systems/%s/" % system_id
+        fields = ("name", "description", "clients", "managers", "callback_url")
+        data = {key: system[key] for key in fields if key in system}
+        ok, message, _body = self._call("put", path, data=data, expected_status=204)
+        return ok, message
 
     def _list_all(self, path):
         page = 1
@@ -461,6 +522,23 @@ def log_change(verb, kind, item_id, dry_run):
 
 def log_mutation(message, dry_run):
     print("%s dryrun=%s" % (message, dryrun_flag(dry_run)))
+
+
+def sync_system(client, system_id, desired):
+    ok, remote = client.get_system(system_id)
+    if not ok:
+        return accept_step(False, remote, "get system [%s]" % system_id, False)
+
+    if remote is None:
+        ok, message = client.register_system(desired)
+        verb = "新增"
+    else:
+        ok, message = client.update_system(system_id, desired)
+        verb = "更新"
+    if not ok:
+        return accept_step(False, message, "sync system [%s]" % system_id, False)
+    log_change(verb, "系统", system_id, client.dry_run)
+    return True
 
 
 def sync_resource_types(client, system_id, desired, ignore_fail):
@@ -628,9 +706,9 @@ def do_migrate(
     )
     system_id = payloads["system_id"]
 
-    # System and instance views are still create-only; already-exists is expected on rerun.
-    ok, message = client.register_system(payloads["system"])
-    skip_if_failed(ok, message, "register system [%s]" % system_id)
+    # System sync is required even when other model failures may be ignored.
+    if not sync_system(client, system_id, payloads["system"]):
+        return False
 
     if not sync_resource_types(client, system_id, payloads["resource_types"], ignore_fail):
         return False
@@ -673,7 +751,7 @@ def main():
         "--ignore-fail",
         dest="ignore_fail",
         default="true",
-        help="true: write API failure skips the step and does not fail the job",
+        help="true: ignore other model API failures; system query/create/update failures always fail the job",
     )
     parser.add_argument(
         "--model-dir",
