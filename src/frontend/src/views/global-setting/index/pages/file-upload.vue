@@ -80,7 +80,7 @@
               :key="info.restrictMode"
               allow-create
               has-delete-icon
-              :value="info.suffixList"
+              :value="currentSuffixList"
               @change="handleSuffixChange" />
           </jb-form-item>
           <div
@@ -161,10 +161,18 @@
           amount: 0,
           unit: '',
           restrictMode: -1,
-          suffixList: [],
+        },
+        suffixLists: {
+          0: [],
+          1: [],
         },
         suffixError: '',
       };
+    },
+    computed: {
+      currentSuffixList() {
+        return this.suffixLists[this.info.restrictMode];
+      },
     },
     created() {
       this.fetchJobConfig();
@@ -177,13 +185,13 @@
         this.isLoading = true;
         GlobalSettingService.fetchFileUpload()
           .then((data) => {
-            this.info = data;
-            if (!data.suffixList || data.suffixList.length < 1) {
-              this.info = {
-                ...this.info,
-                restrictMode: -1,
-                suffixList: [],
-              };
+            const { suffixList, ...info } = data;
+            if (!suffixList || suffixList.length < 1) {
+              info.restrictMode = -1;
+            }
+            this.info = info;
+            if (info.restrictMode === 0 || info.restrictMode === 1) {
+              this.suffixLists[info.restrictMode] = suffixList;
             }
           })
           .finally(() => {
@@ -195,20 +203,19 @@
       },
       handleSuffixChange(tagList) {
         this.suffixError = '';
-        this.info.suffixList = tagList.map(tagItem => tagItem.replace(/ /g, ''));
+        this.suffixLists[this.info.restrictMode] = tagList.map(tagItem => tagItem.replace(/ /g, ''));
       },
       /**
        * @desc 提交修改
        */
       handleSubmit() {
-        const params = { ...this.info };
+        const isRestricted = this.info.restrictMode !== -1;
+        const params = {
+          ...this.info,
+          suffixList: isRestricted ? this.currentSuffixList : [],
+        };
 
-        this.suffixError = '';
-        if (params.restrictMode === -1) {
-          params.suffixList = [];
-        } else {
-          this.suffixError = checkSuffixError(params.suffixList);
-        }
+        this.suffixError = isRestricted ? checkSuffixError(params.suffixList) : '';
 
         if (this.suffixError) {
           return;
