@@ -100,8 +100,8 @@ bkai-init sync     -f /bk-job/bkai.yaml --tenant-id "$TENANT_ID" --space "$SPACE
 - **不带 `--publish` 只同步草稿**，页面上的智能体不会更新，由 `bkai.publish` 控制；
   发布方式由 `bkai.publishConfigOnly` 控制，默认 `false` 走平台常规发布流程，置 `true` 则只发布配置；
 - 网关地址与应用身份由 `BK_API_URL_TMPL` / `BKAI_APP_CODE` / `BKAI_APP_SECRET` 提供，变量名由
-  `bkai-init` 约定，不可改名；模板中的 `{api_name}` 会被替换成 `bk-aidev`。多租户且未指定初始化用户时，
-  还会替换成 `bk-user` 查询默认 `bk_admin` 对应的 `bk_username`，此时用户管理网关也要能通；
+  `bkai-init` 约定，不可改名；模板中的 `{api_name}` 会被替换成 `bk-aidev` 与 `bk-user`。
+  单租户、多租户均需通过用户管理将管理员登录名映射为 `bk_username`，因此用户管理网关也要能通；
 - 初始化用户与管理员见下一节。
 
 资源被用户在平台上手工改动、不希望再次覆盖时，可通过 `bkai.excludeResources` 传入 `kind/code`
@@ -112,14 +112,15 @@ Helm 部署也会直接判定为失败；若将 `bkai.ignoreSyncError` 设为 `t
 
 ## 初始化用户与管理员
 
-**这两处填的都是 `bk_username`，不是登录名（`login_name`）**，`bkai-init` 原样透传，不做任何转换。
-单租户下两者相同；多租户下两者不同，填成登录名会报 `bk_username is not verified`。
+**同步操作人填写登录名（`login_name`），额外管理员填写 `bk_username`，两者不可混用。**
 
-初始化用户，即同步资源时的操作人，按 `bkai.accessToken` > `bkai.username` > 镜像默认 `bk_admin`
-取值。两个 values 都留空时不注入对应环境变量，以免空值覆盖镜像默认值；此时若开启多租户，
-`bkai-init` 会查询默认 `bk_admin` 对应的 `bk_username`，需要应用具备用户管理的虚拟用户查询权限。
+同步操作人通过 `bkai.adminLoginName` 配置，默认 `bk_admin`，Chart 注入环境变量 `BKPAAS_ADMIN_USERNAME`；
+配置留空时也回退到 `bk_admin`。不再使用旧配置 `bkai.username` 或环境变量 `BKAI_USERNAME`。
+`bkai-init` 在单租户、多租户下均通过用户管理将登录名映射为 `bk_username`，应用需具备虚拟用户查询权限；
+查询失败、用户不存在、被禁用或结果不唯一时停止同步。`bkai.accessToken` 为可选访问令牌，不替代此映射。
 
-额外管理员通过 `bkai.admins` 配置，由 `bin/sync-bkaidev.sh` 转成 `--admins user_a user_b` 传给 `bkai-init`：
+额外管理员通过 `bkai.admins` 配置，须填写实际 `bk_username`，不做登录名转换，
+由 `bin/sync-bkaidev.sh` 转成 `--admins user_a user_b` 传给 `bkai-init`：
 
 ```yaml
 bkai:

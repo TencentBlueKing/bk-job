@@ -115,9 +115,9 @@ if [ -z "${BKAI_APP_CODE}" ] || [ -z "${BKAI_APP_SECRET}" ]; then
 fi
 log_info "package=${package_path} multi_tenant_mode=${BKPAAS_MULTI_TENANT_MODE:-false} tenant=${tenant_id} space=${space} app_code=${BKAI_APP_CODE}"
 log_info "api_url_tmpl=${BK_API_URL_TMPL}"
-# 初始化用户由 BKAI_ACCESS_TOKEN / BKAI_USERNAME 指定，BKAI_USERNAME 须为 bk_username，bkai-init 不做转换；
-# 两者都不传时 bkai-init 默认用 bk_admin。这里只打印用户名，不打印令牌
-log_info "init_user=${BKAI_USERNAME:-<default bk_admin>} access_token=${BKAI_ACCESS_TOKEN:+<set>}"
+# 管理员登录名由 BKPAAS_ADMIN_USERNAME 指定，默认 bk_admin，由 bkai-init 映射为 bk_username；
+# 这里只打印登录名，不打印令牌
+log_info "admin_login_name=${BKPAAS_ADMIN_USERNAME:-bk_admin} access_token=${BKAI_ACCESS_TOKEN:+<set>}"
 log_info "admins=[${admins}]"
 log_info "publish=${publish} publish_config_only=${publish_config_only} exclude_resources=[${exclude_resources}] max_retry=${max_retry} retry_interval=${retry_interval}s ignore_sync_error=${ignore_sync_error}"
 
