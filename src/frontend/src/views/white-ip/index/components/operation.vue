@@ -257,12 +257,12 @@
       handleIpSelectorChange(data) {
         this.formData.hostList = data.hostList;
         if (data.hostList.length > 0) {
-          this.$refs.whiteIpForm.clearError('actionScopeIdList');
+          this.$refs.whiteIpForm.clearError('hostList');
         }
       },
       handleRangeChange(value) {
         if (value.length > 0) {
-          this.$refs.whiteIpForm.clearError('hostList');
+          this.$refs.whiteIpForm.clearError('actionScopeIdList');
         }
       },
 

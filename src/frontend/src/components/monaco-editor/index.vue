@@ -738,35 +738,33 @@
       /**
        * @desc 脚本语言切换
        * @param {String} newLang 脚本语言
+       * @param {String} uploadedContent 上传的脚本内容
        */
-      handleLangChange(newLang) {
-        if (this.readonly || this.currentLang === newLang) {
+      async handleLangChange(newLang, uploadedContent) {
+        const isUpload = uploadedContent !== undefined;
+        const isLangChanged = this.currentLang !== newLang;
+        if (this.readonly || (!isLangChanged && !isUpload)) {
           return;
         }
-        const result = this.beforeLangChange();
-        Promise.resolve()
-          .then(() => {
-            if (typeof result.then === 'function') {
-              return result;
+        if (isLangChanged) {
+          try {
+            const result = this.beforeLangChange();
+            if (!result || (await result) === false || this.readonly) {
+              return;
             }
-            return result ? Promise.resolve() : Promise.reject(new Error('error'));
-          })
-          .then(() => {
-            this.$emit('on-mode-change', newLang);
-            // 切换语言时缓存上一语言的脚本内容
-            this.valueMemo[this.currentLang] = this.content;
+          } catch {
+            // 取消切换时保留当前脚本内容
+            return;
+          }
 
-            this.currentLang = newLang;
-            this.setModelLanguage(LANG_MAP[newLang]);
-            if (Object.prototype.hasOwnProperty.call(this.valueMemo, this.currentLang)) {
-              // 使用新脚本语言的上一次缓存内容
-              this.editor.setValue(this.valueMemo[this.currentLang]);
-            } else {
-              // 使用新脚本语言的默认内容
-              this.editor.setValue(this.defaultScriptMap[this.currentLang]);
-            }
-            this.clearSelection();
-          });
+          // 先缓存原语言的草稿并更新脚本类型，setValue 会同步触发内容变更事件。
+          this.valueMemo[this.currentLang] = this.content;
+          this.$emit('on-mode-change', newLang, isUpload);
+          this.currentLang = newLang;
+          this.setModelLanguage(LANG_MAP[newLang]);
+        }
+        this.editor.setValue(uploadedContent ?? this.valueMemo[newLang] ?? this.defaultScriptMap[newLang]);
+        this.clearSelection();
       },
       /**
        * @desc 显示脚本缓存面板
@@ -816,22 +814,26 @@
        * @desc 开始上传
        * @param {Object} event input文件选中事件
        */
-      handleStartUpload(event) {
-        const { files } = event.target;
-        if (!files.length) {
+      async handleStartUpload(event) {
+        const { target } = event;
+        const file = target.files[0];
+        target.value = '';
+        if (!file || this.readonly || this.isLoading) {
           return;
         }
-        const fileName = files[0].name;
-        const fileSuffixes = fileName.substr(fileName.lastIndexOf('.') + 1);
+        const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
         const langMap = {
-          sh: 'Shell',
-          bat: 'Bat',
-          pl: 'Perl',
-          py: 'Python',
-          ps1: 'powershell',
-          sql: 'SQL',
+          '.sh': 'Shell',
+          '.bat': 'Bat',
+          '.pl': 'Perl',
+          '.py': 'Python',
+          '.ps1': 'Powershell',
+          '.sql': 'SQL',
         };
-        if (!langMap[fileSuffixes]) {
+        const lang = langMap[extension];
+        // 编辑已有脚本版本时，options 是固定的脚本语言。
+        const allowedLanguages = Array.isArray(this.options) ? this.options : [this.options];
+        if (!lang || !allowedLanguages.includes(lang)) {
           this.$bkMessage({
             theme: 'error',
             message: I18n.t('脚本类型不支持'),
@@ -840,16 +842,13 @@
         }
         this.isLoading = true;
         const params = new FormData();
-        params.append('script', files[0]);
-        PublicScriptService.getUploadContent(params)
-          .then((data) => {
-            this.handleLangChange(langMap[fileSuffixes]);
-            this.editor.setValue(Base64.decode(data.content));
-          })
-          .finally(() => {
-            this.isLoading = false;
-          });
-        this.$refs.upload.value = '';
+        params.append('script', file);
+        try {
+          const data = await PublicScriptService.getUploadContent(params);
+          await this.handleLangChange(lang, Base64.decode(data.content));
+        } finally {
+          this.isLoading = false;
+        }
       },
       /**
        * @desc 切换编辑的全屏状态
