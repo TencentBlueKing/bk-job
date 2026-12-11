@@ -6,13 +6,13 @@
 
 #### Query参数
 
-| 字段               | 类型      | 必选 | 描述                                                    |
-|------------------|---------|----|-------------------------------------------------------|
-| bk_scope_type    | string  | 是  | 资源范围类型。可选值: biz - 业务，biz_set - 业务集                    |
-| bk_scope_id      | string  | 是  | 资源范围ID, 与bk_scope_type对应, 表示业务ID或者业务集ID               |
-| bk_biz_id        | long    | 是  | *已弃用*。业务ID。此字段已被弃用并由字段bk_scope_type+bk_scope_id替换     |
-| job_instance_id  | long    | 是  | 作业实例ID                                                |
-| return_ip_result | boolean | 否  | 是否返回每个ip上的任务详情，对应返回结果中的step_ip_result_list。默认值为false。 |
+| 字段               | 类型      | 必选 | 描述                                                                                                   |
+|------------------|---------|----|------------------------------------------------------------------------------------------------------|
+| bk_scope_type    | string  | 是  | 资源范围类型。可选值: biz - 业务，biz_set - 业务集                                                                   |
+| bk_scope_id      | string  | 是  | 资源范围ID, 与bk_scope_type对应, 表示业务ID或者业务集ID                                                              |
+| bk_biz_id        | long    | 是  | *已弃用*。业务ID。此字段已被弃用并由字段bk_scope_type+bk_scope_id替换                                                    |
+| job_instance_id  | long    | 是  | 作业实例ID                                                                                               |
+| return_ip_result | boolean | 否  | 是否返回每个ip上的任务详情，对应返回结果中的step_ip_result_list，默认值为 `false`。（注意：`true`仅对执行目标是主机生效，执行目标如果有容器请使用`v4`接口查询。） |
 
 ### 请求参数示例
 
@@ -112,7 +112,7 @@
 | end_time            | long   | 否          | 执行结束时间，Unix时间戳，单位毫秒                                                                                                                           |
 | total_time          | int    | 否          | 总耗时，单位毫秒                                                                                                                                      |
 | execute_count       | int    | 是          | 步骤重试次数                                                                                                                                        |
-| step_ip_result_list | array  | 否          | 每个主机的任务执行结果，return_ip_result参数为true时才可能存在，定义见step_ip_result                                                                                   |
+| step_ip_result_list | array  | 否          | 每个主机的任务执行结果，return_ip_result参数为true时才可能存在，定义见step_ip_result。（注意：执行目标是容器返回空数组，请使用`v4`接口查询）                                                     |
 
 ##### step_ip_result
 

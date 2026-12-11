@@ -169,9 +169,14 @@ public class EsbGetJobInstanceStatusV3ResourceImpl implements EsbGetJobInstanceS
                             .collect(Collectors.toList());
                     }
                 }
+                Boolean containsContainer = false;
                 if (CollectionUtils.isNotEmpty(executeObjectTaskList)) {
                     for (ExecuteObjectTask executeObjectTask : executeObjectTaskList) {
                         ExecuteObject executeObject = executeObjectTask.getExecuteObject();
+                        if (executeObject.isContainerExecuteObject()) {
+                            containsContainer = true;
+                            continue;
+                        }
                         EsbJobInstanceStatusV3DTO.IpResult stepIpResult = new EsbJobInstanceStatusV3DTO.IpResult();
                         stepIpResult.setHostId(executeObject.getHost().getHostId());
                         stepIpResult.setCloudAreaId(executeObject.getHost().getBkCloudId());
@@ -185,6 +190,10 @@ public class EsbGetJobInstanceStatusV3ResourceImpl implements EsbGetJobInstanceS
                         stepIpResult.setStatus(executeObjectTask.getStatus().getValue());
                         stepIpResults.add(stepIpResult);
                     }
+                }
+                if (containsContainer) {
+                    log.warn("skipped results for container targets, jobInstanceId={}, stepInstanceId={}",
+                        taskInstance.getId(), stepInstance.getId());
                 }
                 stepInst.setStepIpResult(stepIpResults);
             }
