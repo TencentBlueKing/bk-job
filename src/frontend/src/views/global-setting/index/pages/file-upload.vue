@@ -224,6 +224,10 @@
         this.isSubmiting = true;
         GlobalSettingService.saveFileUpload(params)
           .then(() => {
+            this.suffixLists = {
+              0: params.restrictMode === 0 ? params.suffixList : [],
+              1: params.restrictMode === 1 ? params.suffixList : [],
+            };
             this.messageSuccess(I18n.t('setting.保存成功'));
           })
           .finally(() => {
