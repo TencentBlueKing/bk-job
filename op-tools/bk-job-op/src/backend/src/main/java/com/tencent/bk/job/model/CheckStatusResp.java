@@ -25,14 +25,17 @@
 package com.tencent.bk.job.model;
 
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+@Schema(description = "服务外部依赖检查结果")
 @AllArgsConstructor
 @Data
 public class CheckStatusResp {
     /**
      * 服务的外部依赖是否准备就绪
      */
+    @Schema(description = "服务的外部依赖是否准备就绪")
     private boolean ready;
 }
