@@ -159,10 +159,11 @@
        * @desc 解析默认值
        */
       init() {
-        if (!this.data.defaultTargetValue.isEmpty) {
-          this.executeObjectsInfo = this.data.defaultTargetValue.executeObjectsInfo;
+        const { defaultTargetValue, targetValue } = this.data;
+        if (defaultTargetValue && !defaultTargetValue.isEmpty) {
+          this.executeObjectsInfo = defaultTargetValue.executeObjectsInfo;
         } else {
-          this.executeObjectsInfo = this.data.targetValue.executeObjectsInfo;
+          this.executeObjectsInfo = targetValue.executeObjectsInfo;
         }
         this.originalExecuteObjectsInfo = Object.freeze({
           ...this.executeObjectsInfo,
