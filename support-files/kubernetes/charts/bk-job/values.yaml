@@ -2516,8 +2516,8 @@ bkai:
   # 是否开启bkaidev功能，开启后把AI相关资源（Agent/Skill/知识库）注入到AIDEV平台
   enabled: false
   # 蓝鲸网关地址模板，注入给bkai-init的BK_API_URL_TMPL；两个占位符必须保留，
-  # bkai-init用它生成AIDEV（{api_name}=bk-aidev）的地址；多租户且未配置username时，
-  # 还会用它生成用户管理（{api_name}=bk-user）的地址，查询默认bk_admin对应的bk_username
+  # bkai-init用它生成AIDEV（{api_name}=bk-aidev）与用户管理（{api_name}=bk-user）的地址，
+  # 单租户、多租户均通过用户管理将adminLoginName映射为bk_username
   apiUrlTmpl: "http://bkapi.example.com/api/{api_name}/{stage}"
   # 同步到的目标空间完整ID，资源文件不再声明space，一律以该值为准；
   # 留空时按是否开启多租户取值：开启为system-bkaidev，未开启为bkaidev
@@ -2531,12 +2531,13 @@ bkai:
   publish: true
   # 发布时是否只发布配置（--publish_config_only）：false走平台常规发布流程，true只发布配置
   publishConfigOnly: false
-  # 初始化资源使用的用户身份，accessToken优先级高于username，都留空时镜像默认使用bk_admin。
+  # 可选的访问令牌，不替代管理员登录名到bk_username的映射。
   # 开启 KMS 后这里的值不再注入 Pod；需要令牌时写入 migration 信封的 bkai-access-token。
   accessToken: ""
-  # 初始化用户，须填bk_username（多租户下与login_name不同），bkai-init原样透传不做转换
-  username: ""
-  # 额外的智能体管理员，同样须填bk_username，如:["user_a","user_b"]；通过bkai-init的--admins参数传入，
+  # 管理员登录名，使用 loginname 而非 bk_username
+  # 注入BKPAAS_ADMIN_USERNAME，默认bk_admin，由bkai-init通过用户管理映射为bk_username
+  adminLoginName: "bk_admin"
+  # 额外的智能体管理员，须填bk_username，如:["user_a","user_b"]；通过bkai-init的--admins参数传入，
   # 应用于所有同步的主子智能体，只追加不删除，空列表不处理；追加失败不中断同步
   admins: []
   # 需要跳过同步的资源，格式为kind/code（kind小写，取值agent/collection/skill/knowledgebase），

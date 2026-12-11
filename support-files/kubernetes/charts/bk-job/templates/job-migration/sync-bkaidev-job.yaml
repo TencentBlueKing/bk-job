@@ -45,7 +45,7 @@ spec:
         env:
         # 以下变量由 bkai-init 直接读取，变量名不可改。
         # 地址模板中的 {api_name} 由 bkai-init 替换成 bk-aidev（同步资源）；
-        # 多租户且未指定初始化用户时，还会替换成 bk-user 查询默认 bk_admin 对应的 bk_username
+        # 替换成 bk-user 时用于将管理员登录名映射为 bk_username，单租户、多租户均需查询
         - name: BK_API_URL_TMPL
           value: {{ .Values.bkai.apiUrlTmpl | quote }}
         # bkai-init 调用 AIDEV 应用态接口需要应用身份。关闭 KMS 时直接注入 appCode/appSecret；
@@ -68,19 +68,17 @@ spec:
         - name: BKAI_APP_SECRET
           value: {{ .Values.appSecret }}
         {{- end }}
-        # bkai-init 仅在开启多租户时才使用租户 ID 并查询默认 bk_admin，不设置时按单租户处理
+        # bkai-init 仅在开启多租户时才使用租户 ID，不设置时按单租户处理
         - name: BKPAAS_MULTI_TENANT_MODE
           value: {{ .Values.tenant.enabled | default false | quote }}
-        # 初始化资源使用的用户身份，access token 优先级高于用户名，用户名须为 bk_username；
-        # 两者都不注入时 bkai-init 默认用 bk_admin，故留空时不注入，避免空值覆盖默认值
+        # 可选的访问令牌，不替代管理员登录名到 bk_username 的映射
         {{- if and (not $kms) .Values.bkai.accessToken }}
         - name: BKAI_ACCESS_TOKEN
           value: {{ .Values.bkai.accessToken | quote }}
         {{- end }}
-        {{- if .Values.bkai.username }}
-        - name: BKAI_USERNAME
-          value: {{ .Values.bkai.username | quote }}
-        {{- end }}
+        # 管理员登录名，使用 loginname 而非 bk_username
+        - name: BKPAAS_ADMIN_USERNAME
+          value: {{ .Values.bkai.adminLoginName | default "bk_admin" | quote }}
         # 以下 BK_AIDEV_* 由 bin/sync-bkaidev.sh 读取，再转成 bkai-init 的命令行参数
         # 租户 ID 须为作业平台应用实际所在的租户，留空时多租户取 system，非多租户取 default
         - name: BK_AIDEV_TENANT_ID
