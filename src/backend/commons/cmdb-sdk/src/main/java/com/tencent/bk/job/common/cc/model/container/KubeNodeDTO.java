@@ -26,6 +26,8 @@ package com.tencent.bk.job.common.cc.model.container;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import lombok.Data;
 
 import java.util.List;
@@ -51,10 +53,11 @@ public class KubeNodeDTO {
     @JsonProperty("nm")
     private String name;
     /**
-     * 该节点下的Container数量
+     * 该节点下的Container数量，未返回cnt或返回null时按0处理
      */
     @JsonProperty("cnt")
-    private Integer count;
+    @JsonSetter(nulls = Nulls.SKIP)
+    private Integer count = 0;
     /**
      * 节点下的子节点信息
      */

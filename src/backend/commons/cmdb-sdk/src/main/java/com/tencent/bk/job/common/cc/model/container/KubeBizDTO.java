@@ -26,6 +26,8 @@ package com.tencent.bk.job.common.cc.model.container;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import lombok.Data;
 
 /**
@@ -44,8 +46,9 @@ public class KubeBizDTO {
     @JsonProperty("nm")
     private String name;
     /**
-     * 业务下的容器个数
+     * 业务下的容器个数，未返回cnt或返回null时按0处理
      */
     @JsonProperty("cnt")
-    private Integer count;
+    @JsonSetter(nulls = Nulls.SKIP)
+    private Integer count = 0;
 }
