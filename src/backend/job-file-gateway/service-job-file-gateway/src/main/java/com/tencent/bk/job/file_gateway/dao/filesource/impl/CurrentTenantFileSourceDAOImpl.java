@@ -274,13 +274,26 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
         }
     }
 
-    private Collection<Condition> genAvailableLikeConditions(Long appId,
-                                                             String credentialId,
-                                                             String alias,
-                                                             Collection<Long> ownerAppIds) {
-        List<Condition> conditions = buildTenantConditions();
-        // 有效归属业务为空时也必须保留过滤条件，避免返回已归档业务的文件源。
+    @Override
+    public List<Long> listFileSourceOwnerAppIds(Long appId, String credentialId, String alias) {
+        return dslContext.selectDistinct(defaultTable.APP_ID)
+            .from(defaultTable)
+            .join(tableFileSourceShare).on(defaultTable.ID.eq(tableFileSourceShare.FILE_SOURCE_ID))
+            .where(genVisibleFileSourceConditions(appId, credentialId, alias))
+            .fetch(defaultTable.APP_ID);
+    }
+
+    private Collection<Condition> genAvailableFileSourceConditions(Long appId,
+                                                                   String credentialId,
+                                                                   String alias,
+                                                                   Collection<Long> ownerAppIds) {
+        Collection<Condition> conditions = genVisibleFileSourceConditions(appId, credentialId, alias);
         conditions.add(defaultTable.APP_ID.in(ownerAppIds));
+        return conditions;
+    }
+
+    private List<Condition> genVisibleFileSourceConditions(Long appId, String credentialId, String alias) {
+        List<Condition> conditions = buildTenantConditions();
         conditions.add(defaultTable.ENABLE.eq(true));
         if (appId != null) {
             conditions.add(genAppScopeCondition(appId));
@@ -321,7 +334,7 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
                                                 String credentialId,
                                                 String alias,
                                                 Collection<Long> ownerAppIds) {
-        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias, ownerAppIds);
+        Collection<Condition> conditions = genAvailableFileSourceConditions(appId, credentialId, alias, ownerAppIds);
         return countAvailableFileSourcesByConditions(conditions);
     }
 
@@ -379,7 +392,7 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
                                                        Integer start,
                                                        Integer pageSize,
                                                        Collection<Long> ownerAppIds) {
-        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias, ownerAppIds);
+        Collection<Condition> conditions = genAvailableFileSourceConditions(appId, credentialId, alias, ownerAppIds);
         return listFileSourceByShareConditions(conditions, start, pageSize);
     }
 

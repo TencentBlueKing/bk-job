@@ -45,7 +45,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -107,6 +106,16 @@ public class ServiceApplicationResourceImpl implements ServiceApplicationResourc
             throw new NotFoundException(ErrorCode.APP_NOT_EXIST);
         }
         return convertToServiceApp(appInfo);
+    }
+
+    @Override
+    public Map<Long, ResourceScope> getAppScopesByAppIds(String tenantId, ServiceListAppByAppIdListReq req) {
+        if (CollectionUtils.isEmpty(req.getAppIdList())) {
+            return Map.of();
+        }
+        return applicationDAO.listAppsByAppIds(req.getAppIdList()).stream()
+            .filter(app -> tenantId.equals(app.getTenantId()))
+            .collect(Collectors.toMap(ApplicationDTO::getId, ApplicationDTO::getScope));
     }
 
     @Override

@@ -104,6 +104,11 @@ public class FileSourceServiceImpl implements FileSourceService {
     }
 
     @Override
+    public List<Long> listFileSourceOwnerAppIds(Long appId, String credentialId, String alias) {
+        return currentTenantFileSourceDAO.listFileSourceOwnerAppIds(appId, credentialId, alias);
+    }
+
+    @Override
     public Integer countAvailableFileSource(Long appId, String credentialId, String alias,
                                             Collection<Long> ownerAppIds) {
         return currentTenantFileSourceDAO.countAvailableLikeFileSource(appId, credentialId, alias, ownerAppIds);

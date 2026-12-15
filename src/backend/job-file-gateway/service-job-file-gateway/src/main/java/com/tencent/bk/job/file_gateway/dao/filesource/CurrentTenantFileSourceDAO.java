@@ -49,6 +49,8 @@ public interface CurrentTenantFileSourceDAO {
 
     FileSourceDTO getFileSourceByCode(Long appId, String code);
 
+    List<Long> listFileSourceOwnerAppIds(Long appId, String credentialId, String alias);
+
     Integer countAvailableLikeFileSource(Long appId, String credentialId, String alias, Collection<Long> ownerAppIds);
 
     Integer countFileSourceInApp(Long appId, String credentialId, String alias);

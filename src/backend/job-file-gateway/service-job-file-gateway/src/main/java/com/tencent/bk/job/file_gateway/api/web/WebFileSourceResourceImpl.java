@@ -46,15 +46,17 @@ import com.tencent.bk.job.file_gateway.model.req.web.FileSourceCreateUpdateReq;
 import com.tencent.bk.job.file_gateway.model.resp.web.FileSourceVO;
 import com.tencent.bk.job.file_gateway.service.FileSourceService;
 import com.tencent.bk.job.manage.api.inner.ServiceApplicationResource;
-import com.tencent.bk.job.manage.model.inner.resp.ServiceApplicationDTO;
+import com.tencent.bk.job.manage.model.inner.request.ServiceListAppByAppIdListReq;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 
@@ -176,24 +178,25 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
         start = pair.getLeft();
         pageSize = pair.getRight();
         PageData<FileSourceVO> pageData = new PageData<>();
-        // 由于业务归档文件源记录仍存在，因此计数、分页和展示使用未归档业务匹配
-        Map<Long, ResourceScope> scopes = applicationResource.listAppByTenant(JobContextUtil.getTenantId())
-            .getData().stream().collect(Collectors.toMap(
-                ServiceApplicationDTO::getId,
-                app -> new ResourceScope(app.getScopeType(), app.getScopeId())
-            ));
-        Integer count = fileSourceService.countAvailableFileSource(appId, credentialId, alias, scopes.keySet());
-        log.debug("Available file sources, tenantId={}, appId={}, activeAppCount={}, total={}, start={}, pageSize={}",
-            JobContextUtil.getTenantId(), appId, scopes.size(), count, start, pageSize);
-        List<FileSourceVO> resultList = fileSourceService.listAvailableFileSource(
-            appId,
-            credentialId,
-            alias,
-            start,
-            pageSize,
-            scopes.keySet()
-        ).stream()
-            .map(source -> FileSourceDTO.toAvailableFileSourceVO(source, scopes))
+        // 查出当前可见范围和搜索条件的所有appId，在统计和分页前排除已归档业务
+        List<Long> ownerAppIds = fileSourceService.listFileSourceOwnerAppIds(appId, credentialId, alias);
+        Map<Long, ResourceScope> appScopeMap = new HashMap<>(getAppScopeMap(ownerAppIds));
+        Set<Long> validOwnerAppIds = Set.copyOf(appScopeMap.keySet());
+        int count = validOwnerAppIds.isEmpty() ? 0
+            : fileSourceService.countAvailableFileSource(appId, credentialId, alias, validOwnerAppIds);
+        log.debug("Available file sources, appId={}, ownerAppCount={}, validOwnerAppCount={}, total={}",
+            appId, ownerAppIds.size(), validOwnerAppIds.size(), count);
+        List<FileSourceDTO> fileSources = count == 0 ? List.of()
+            : fileSourceService.listAvailableFileSource(appId, credentialId, alias, start, pageSize, validOwnerAppIds);
+        // 共享对象只用于展示，按当前页补齐，不能改变统计和分页的归属业务范围
+        List<Long> missingSharedAppIds = fileSources.stream()
+            .flatMap(fileSource -> fileSource.getSharedAppIdList().stream())
+            .filter(sharedAppId -> !appScopeMap.containsKey(sharedAppId))
+            .distinct()
+            .collect(Collectors.toList());
+        appScopeMap.putAll(getAppScopeMap(missingSharedAppIds));
+        List<FileSourceVO> resultList = fileSources.stream()
+            .map(fileSource -> FileSourceDTO.toAvailableFileSourceVO(fileSource, appScopeMap))
             .collect(Collectors.toList());
         pageData.setTotal((long) count);
         pageData.setData(resultList);
@@ -201,6 +204,14 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
         pageData.setPageSize(pageSize);
         addAvailableFileSourcePermissionData(JobContextUtil.getUser(), appResourceScope, pageData);
         return Response.buildSuccessResp(pageData);
+    }
+
+    private Map<Long, ResourceScope> getAppScopeMap(List<Long> appIds) {
+        if (appIds.isEmpty()) {
+            return Map.of();
+        }
+        return applicationResource.getAppScopesByAppIds(
+            JobContextUtil.getTenantId(), new ServiceListAppByAppIdListReq(appIds));
     }
 
     @Override

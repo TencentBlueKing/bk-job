@@ -25,7 +25,6 @@
 package com.tencent.bk.job.file_gateway.api.web;
 
 import com.tencent.bk.job.common.iam.model.AuthResult;
-import com.tencent.bk.job.common.model.InternalResponse;
 import com.tencent.bk.job.common.model.dto.AppResourceScope;
 import com.tencent.bk.job.common.model.dto.ResourceScope;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
@@ -37,7 +36,6 @@ import com.tencent.bk.job.file_gateway.model.dto.FileSourceDTO;
 import com.tencent.bk.job.file_gateway.model.dto.FileSourceTypeDTO;
 import com.tencent.bk.job.file_gateway.service.FileSourceService;
 import com.tencent.bk.job.manage.api.inner.ServiceApplicationResource;
-import com.tencent.bk.job.manage.model.inner.resp.ServiceApplicationDTO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +45,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -87,23 +86,16 @@ class WebFileSourceResourceImplTest {
         WebFileSourceResourceImpl resource = new WebFileSourceResourceImpl(
             sources, auth, mock(AppScopeMappingService.class), apps);
         AppResourceScope scope = new AppResourceScope("biz", "1", 1L);
-        ServiceApplicationDTO owner = new ServiceApplicationDTO();
-        owner.setId(1L);
-        owner.setScopeType("biz");
-        owner.setScopeId("1");
-        ServiceApplicationDTO sharedOwner = new ServiceApplicationDTO();
-        sharedOwner.setId(3L);
-        sharedOwner.setScopeType("biz_set");
-        sharedOwner.setScopeId("30");
         FileSourceDTO source = new FileSourceDTO();
         source.setId(10);
         source.setAppId(3L);
         source.setStatus(1);
         source.setFileSourceType(new FileSourceTypeDTO());
-        // 业务 3 共享给当前业务 1 和已归档业务 2，归档业务不能参与计数、分页或展示。
+        // 归属业务4已归档，计数和分页只保留业务集3的文件源。共享对象2已归档，仅从展示中排除。
         source.setPublicFlag(true);
         source.setSharedAppIdList(List.of(1L, 2L));
-        Set<Long> activeIds = Set.of(1L, 3L);
+        when(sources.listFileSourceOwnerAppIds(1L, null, null)).thenReturn(List.of(3L, 4L));
+        Set<Long> activeIds = Set.of(3L);
         when(sources.countAvailableFileSource(1L, null, null, activeIds)).thenReturn(3);
         when(sources.listAvailableFileSource(1L, null, null, 2, 2, activeIds)).thenReturn(List.of(source));
         AuthResult createPermission = mock(AuthResult.class);
@@ -112,8 +104,12 @@ class WebFileSourceResourceImplTest {
         when(auth.authViewFileSource(isNull(), any(), eq(10), isNull())).thenReturn(createPermission);
 
         try (var context = mockStatic(JobContextUtil.class); var i18n = mockStatic(I18nUtil.class)) {
-            var activeApps = InternalResponse.buildSuccessResp(List.of(owner, sharedOwner));
-            when(apps.listAppByTenant("default")).thenReturn(activeApps);
+            when(apps.getAppScopesByAppIds(eq("default"), argThat(req -> req != null
+                && req.getAppIdList().equals(List.of(3L, 4L)))))
+                .thenReturn(Map.of(3L, new ResourceScope("biz_set", "30")));
+            when(apps.getAppScopesByAppIds(eq("default"), argThat(req -> req != null
+                && req.getAppIdList().equals(List.of(1L, 2L)))))
+                .thenReturn(Map.of(1L, new ResourceScope("biz", "1")));
             context.when(JobContextUtil::getTenantId).thenReturn("default");
             var page = resource.listAvailableFileSource("user", scope, "biz", "1", null, null, 2, 2).getData();
             assertThat(page.getTotal()).isEqualTo(3L);

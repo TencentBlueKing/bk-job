@@ -27,6 +27,7 @@ package com.tencent.bk.job.manage.api.inner;
 import com.tencent.bk.job.common.annotation.InternalAPI;
 import com.tencent.bk.job.common.constant.JobCommonHeaders;
 import com.tencent.bk.job.common.model.InternalResponse;
+import com.tencent.bk.job.common.model.dto.ResourceScope;
 import com.tencent.bk.job.manage.model.inner.request.ServiceListAppByAppIdListReq;
 import com.tencent.bk.job.manage.model.inner.resp.ServiceApplicationDTO;
 import com.tentent.bk.job.common.api.feign.annotation.SmartFeignClient;
@@ -42,6 +43,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "job-manage:service:App_Management")
 @SmartFeignClient(value = "job-manage", contextId = "applicationResource")
@@ -58,6 +60,13 @@ public interface ServiceApplicationResource {
     @RequestMapping("/service/app/{appId}")
     ServiceApplicationDTO queryAppById(@Parameter(description = "Job业务ID", required = true)
                                        @PathVariable("appId") Long appId);
+
+    @Operation(summary = "按租户和业务ID批量查询未归档业务")
+    @PostMapping("/service/apps/activeScopes")
+    Map<Long, ResourceScope> getAppScopesByAppIds(
+        @RequestHeader(JobCommonHeaders.BK_TENANT_ID) String tenantId,
+        @RequestBody ServiceListAppByAppIdListReq req
+    );
 
     /**
      * 根据Job业务id批量查询业务

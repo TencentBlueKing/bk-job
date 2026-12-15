@@ -32,6 +32,7 @@ dependencies {
     implementation 'org.springframework:spring-webmvc'
     implementation(group: 'org.springframework.boot', name: 'spring-boot-starter-data-redis')
     runtimeOnly('com.mysql:mysql-connector-j')
+    testImplementation("com.h2database:h2")
 }
 springBoot {
     getMainClass().set("com.tencent.bk.job.file_gateway.JobFileGatewayBootApplication")
