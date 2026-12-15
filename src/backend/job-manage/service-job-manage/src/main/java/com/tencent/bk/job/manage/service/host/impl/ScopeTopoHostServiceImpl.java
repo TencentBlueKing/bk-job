@@ -57,6 +57,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("SameParameterValue")
@@ -231,6 +232,13 @@ public class ScopeTopoHostServiceImpl implements ScopeTopoHostService {
         List<ApplicationHostDTO> dbHosts = currentTenantHostDAO.listHostInfoByBizId(bizId);
         log.info("find {} hosts from DB", dbHosts.size());
         watch.stop();
+        // 与主机列表保持一致，仅统计当前租户管控区内的主机
+        Set<Long> cloudAreaIds = new HashSet<>(
+            bkNetService.getAnyNameMatchedCloudAreaIds(JobContextUtil.getTenantId(), null)
+        );
+        dbHosts = dbHosts.stream()
+            .filter(host -> cloudAreaIds.contains(host.getCloudAreaId()))
+            .collect(Collectors.toList());
         //批量设置agent状态
         if (updateAgentStatus) {
             watch.start("fillRealTimeAgentStatus");
