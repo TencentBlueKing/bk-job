@@ -104,8 +104,14 @@ public class FileSourceServiceImpl implements FileSourceService {
     }
 
     @Override
-    public Integer countAvailableFileSource(Long appId, String credentialId, String alias) {
-        return currentTenantFileSourceDAO.countAvailableLikeFileSource(appId, credentialId, alias);
+    public List<Long> listFileSourceOwnerAppIds(Long appId, String credentialId, String alias) {
+        return currentTenantFileSourceDAO.listFileSourceOwnerAppIds(appId, credentialId, alias);
+    }
+
+    @Override
+    public Integer countAvailableFileSource(Long appId, String credentialId, String alias,
+                                            Collection<Long> ownerAppIds) {
+        return currentTenantFileSourceDAO.countAvailableLikeFileSource(appId, credentialId, alias, ownerAppIds);
     }
 
     @Override
@@ -120,8 +126,10 @@ public class FileSourceServiceImpl implements FileSourceService {
 
     @Override
     public List<FileSourceDTO> listAvailableFileSource(Long appId, String credentialId, String alias, Integer start,
-                                                       Integer pageSize) {
-        return currentTenantFileSourceDAO.listAvailableFileSource(appId, credentialId, alias, start, pageSize);
+                                                       Integer pageSize,
+                                                       Collection<Long> ownerAppIds) {
+        return currentTenantFileSourceDAO.listAvailableFileSource(appId, credentialId, alias, start, pageSize,
+                                                                  ownerAppIds);
     }
 
     @Override

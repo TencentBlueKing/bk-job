@@ -182,12 +182,19 @@ public class FileSourceDTO {
         if (fileSourceDTO == null) {
             return null;
         }
+        AppScopeMappingService mapping = ApplicationContextRegister.getBean(AppScopeMappingService.class);
+        return buildVO(fileSourceDTO, mapping.getScopeByAppId(fileSourceDTO.getAppId()),
+            mapping.getScopeByAppIds(fileSourceDTO.getSharedAppIdList()));
+    }
+
+    public static FileSourceVO toAvailableFileSourceVO(FileSourceDTO source, Map<Long, ResourceScope> scopes) {
+        return buildVO(source, scopes.get(source.getAppId()), scopes);
+    }
+
+    private static FileSourceVO buildVO(FileSourceDTO fileSourceDTO, ResourceScope resourceScope,
+                                        Map<Long, ResourceScope> sharedScopes) {
         FileSourceVO fileSourceVO = new FileSourceVO();
         fileSourceVO.setId(fileSourceDTO.getId());
-
-        AppScopeMappingService appScopeMappingService =
-            ApplicationContextRegister.getBean(AppScopeMappingService.class);
-        ResourceScope resourceScope = appScopeMappingService.getScopeByAppId(fileSourceDTO.getAppId());
         fileSourceVO.setScopeType(resourceScope.getType().getValue());
         fileSourceVO.setScopeId(resourceScope.getId());
 
@@ -205,11 +212,11 @@ public class FileSourceDTO {
         fileSourceVO.setPublicFlag(fileSourceDTO.getPublicFlag());
         List<Long> sharedAppIdList = fileSourceDTO.getSharedAppIdList();
         List<ResourceScope> sharedScopeList = new ArrayList<>();
-        Map<Long, ResourceScope> map = appScopeMappingService.getScopeByAppIds(sharedAppIdList);
         for (Long appId : sharedAppIdList) {
-            ResourceScope scope = map.get(appId);
+            ResourceScope scope = sharedScopes.get(appId);
             if (scope == null) {
-                log.warn("cannot find scope by appId:{}, ignore", appId);
+                log.warn("Skip unavailable share target, fileSourceId={}, sharedAppId={}",
+                    fileSourceDTO.getId(), appId);
             } else {
                 sharedScopeList.add(scope);
             }
