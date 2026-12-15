@@ -49,7 +49,7 @@ public interface CurrentTenantFileSourceDAO {
 
     FileSourceDTO getFileSourceByCode(Long appId, String code);
 
-    Integer countAvailableLikeFileSource(Long appId, String credentialId, String alias);
+    Integer countAvailableLikeFileSource(Long appId, String credentialId, String alias, Collection<Long> ownerAppIds);
 
     Integer countFileSourceInApp(Long appId, String credentialId, String alias);
 
@@ -60,7 +60,7 @@ public interface CurrentTenantFileSourceDAO {
     Boolean checkFileSourceExists(Long appId, String alias);
 
     List<FileSourceDTO> listAvailableFileSource(Long appId, String credentialId, String alias,
-                                                Integer start, Integer pageSize);
+                                                Integer start, Integer pageSize, Collection<Long> ownerAppIds);
 
     List<FileSourceDTO> listWorkTableFileSource(Long appId, String credentialId, String alias,
                                                 Integer start, Integer pageSize);

@@ -274,8 +274,13 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
         }
     }
 
-    private Collection<Condition> genAvailableLikeConditions(Long appId, String credentialId, String alias) {
+    private Collection<Condition> genAvailableLikeConditions(Long appId,
+                                                             String credentialId,
+                                                             String alias,
+                                                             Collection<Long> ownerAppIds) {
         List<Condition> conditions = buildTenantConditions();
+        // 有效归属业务为空时也必须保留过滤条件，避免返回已归档业务的文件源。
+        conditions.add(defaultTable.APP_ID.in(ownerAppIds));
         conditions.add(defaultTable.ENABLE.eq(true));
         if (appId != null) {
             conditions.add(genAppScopeCondition(appId));
@@ -312,8 +317,11 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
     }
 
     @Override
-    public Integer countAvailableLikeFileSource(Long appId, String credentialId, String alias) {
-        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias);
+    public Integer countAvailableLikeFileSource(Long appId,
+                                                String credentialId,
+                                                String alias,
+                                                Collection<Long> ownerAppIds) {
+        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias, ownerAppIds);
         return countAvailableFileSourcesByConditions(conditions);
     }
 
@@ -369,8 +377,9 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
                                                        String credentialId,
                                                        String alias,
                                                        Integer start,
-                                                       Integer pageSize) {
-        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias);
+                                                       Integer pageSize,
+                                                       Collection<Long> ownerAppIds) {
+        Collection<Condition> conditions = genAvailableLikeConditions(appId, credentialId, alias, ownerAppIds);
         return listFileSourceByShareConditions(conditions, start, pageSize);
     }
 

@@ -45,6 +45,8 @@ import com.tencent.bk.job.file_gateway.model.req.common.FileSourceStaticParam;
 import com.tencent.bk.job.file_gateway.model.req.web.FileSourceCreateUpdateReq;
 import com.tencent.bk.job.file_gateway.model.resp.web.FileSourceVO;
 import com.tencent.bk.job.file_gateway.service.FileSourceService;
+import com.tencent.bk.job.manage.api.inner.ServiceApplicationResource;
+import com.tencent.bk.job.manage.model.inner.resp.ServiceApplicationDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,15 +65,18 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
     private final FileSourceService fileSourceService;
     private final FileSourceAuthService fileSourceAuthService;
     private final AppScopeMappingService appScopeMappingService;
+    private final ServiceApplicationResource applicationResource;
 
     @Autowired
     public WebFileSourceResourceImpl(
         FileSourceService fileSourceService,
         FileSourceAuthService fileSourceAuthService,
-        AppScopeMappingService appScopeMappingService) {
+        AppScopeMappingService appScopeMappingService,
+        ServiceApplicationResource applicationResource) {
         this.fileSourceService = fileSourceService;
         this.fileSourceAuthService = fileSourceAuthService;
         this.appScopeMappingService = appScopeMappingService;
+        this.applicationResource = applicationResource;
     }
 
     @Override
@@ -171,15 +176,24 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
         start = pair.getLeft();
         pageSize = pair.getRight();
         PageData<FileSourceVO> pageData = new PageData<>();
-        Integer count = fileSourceService.countAvailableFileSource(appId, credentialId, alias);
+        // 由于业务归档文件源记录仍存在，因此计数、分页和展示使用未归档业务匹配
+        Map<Long, ResourceScope> scopes = applicationResource.listAppByTenant(JobContextUtil.getTenantId())
+            .getData().stream().collect(Collectors.toMap(
+                ServiceApplicationDTO::getId,
+                app -> new ResourceScope(app.getScopeType(), app.getScopeId())
+            ));
+        Integer count = fileSourceService.countAvailableFileSource(appId, credentialId, alias, scopes.keySet());
+        log.debug("Available file sources, tenantId={}, appId={}, activeAppCount={}, total={}, start={}, pageSize={}",
+            JobContextUtil.getTenantId(), appId, scopes.size(), count, start, pageSize);
         List<FileSourceVO> resultList = fileSourceService.listAvailableFileSource(
             appId,
             credentialId,
             alias,
             start,
-            pageSize
+            pageSize,
+            scopes.keySet()
         ).stream()
-            .map(FileSourceDTO::toVO)
+            .map(source -> FileSourceDTO.toAvailableFileSourceVO(source, scopes))
             .collect(Collectors.toList());
         pageData.setTotal((long) count);
         pageData.setData(resultList);

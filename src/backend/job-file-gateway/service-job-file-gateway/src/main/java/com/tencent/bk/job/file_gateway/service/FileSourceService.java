@@ -40,7 +40,7 @@ public interface FileSourceService {
 
     List<FileSourceTypeDTO> listUniqueFileSourceType(String storageType);
 
-    Integer countAvailableFileSource(Long appId, String credentialId, String alias);
+    Integer countAvailableFileSource(Long appId, String credentialId, String alias, Collection<Long> ownerAppIds);
 
     Integer countWorkTableFileSource(Long appId, String credentialId, String alias);
 
@@ -51,7 +51,8 @@ public interface FileSourceService {
         String credentialId,
         String alias,
         Integer start,
-        Integer pageSize
+        Integer pageSize,
+        Collection<Long> ownerAppIds
     );
 
     List<FileSourceDTO> listWorkTableFileSource(
