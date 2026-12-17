@@ -81,7 +81,6 @@ RESOURCE_TYPE_PATH = "/api/v1/open/model/systems/{system_id}/resource-types/{res
 ACTIONS_PATH = "/api/v1/open/model/systems/{system_id}/actions/"
 ACTION_PATH = "/api/v1/open/model/systems/{system_id}/actions/{action_id}/"
 ROLES_PATH = "/api/v1/open/model/systems/{system_id}/roles/"
-ROLE_PATH = "/api/v1/open/model/systems/{system_id}/roles/{role_id}/"
 ROLE_ACTIONS_PATH = "/api/v1/open/model/systems/{system_id}/roles/{role_id}/actions/"
 MODEL_PAGE_SIZE = 100
 
@@ -219,15 +218,15 @@ def role_action_payload(action):
 
 
 def diff_roles(desired, remote):
+    """Compare declared roles only; preserve roles managed outside this model."""
     remote_by_id = {item["id"]: item for item in remote}
     to_create = [item for item in desired if item["id"] not in remote_by_id]
-    to_delete = [item for item in remote if item["id"] not in {d["id"] for d in desired}]
     existing = []
     for item in desired:
         remote_item = remote_by_id.get(item["id"])
         if remote_item is not None:
             existing.append((item, remote_item))
-    return to_create, existing, to_delete
+    return to_create, existing
 
 
 def diff_role_actions(desired_actions, remote_actions):
@@ -440,11 +439,6 @@ class IamV4Client(object):
 
     def register_roles(self, system_id, roles):
         return self.post(ROLES_PATH.format(system_id=system_id), roles)
-
-    def delete_role(self, system_id, role_id):
-        path = ROLE_PATH.format(system_id=system_id, role_id=role_id)
-        ok, message, _body = self._call("delete", path)
-        return ok, message
 
     def create_role_actions(self, system_id, role_id, actions):
         path = ROLE_ACTIONS_PATH.format(system_id=system_id, role_id=role_id)
@@ -668,7 +662,7 @@ def sync_roles(client, system_id, desired, ignore_fail):
     if not ok:
         return accept_step(False, remote, "list roles", ignore_fail)
 
-    to_create, existing, to_delete = diff_roles(desired, remote)
+    to_create, existing = diff_roles(desired, remote)
 
     if to_create:
         ok, message = client.register_roles(system_id, to_create)
@@ -682,13 +676,6 @@ def sync_roles(client, system_id, desired, ignore_fail):
         if not sync_existing_role(client, system_id, desired_role, remote_role, ignore_fail):
             return False
 
-    for item in to_delete:
-        ok, message = client.delete_role(system_id, item["id"])
-        if ok:
-            log_change("删除", "角色", item["id"], client.dry_run)
-        else:
-            # Role delete fails when authorizations still exist; always ignore.
-            print("删除 角色 %s fail: %s，忽略" % (item["id"], message))
     return True
 
 
