@@ -219,5 +219,54 @@ class SystemSyncTest(unittest.TestCase):
         self.assertEqual(exc.exception.code, 1)
 
 
+class RoleSyncTest(unittest.TestCase):
+    @patch.object(migration.requests, "request")
+    def test_remote_only_roles_are_preserved(self, request):
+        client = migration.IamV4Client("bk_job", "test-secret", GATEWAY_URL)
+        remote_roles = [{"id": "v3m_1", "actions": []}]
+        for ignore_fail in (False, True):
+            for desired in ([], [{"id": "user", "name": "User", "actions": []}]):
+                with self.subTest(ignore_fail=ignore_fail, desired=desired):
+                    request.reset_mock()
+                    request.side_effect = [
+                        response(200, {"data": {"results": remote_roles, "count": 1}}),
+                        response(201),
+                    ]
+                    self.assertTrue(
+                        migration.sync_roles(client, "bk_job", desired, ignore_fail)
+                    )
+                    methods = [call[0][0] for call in request.call_args_list]
+                    self.assertEqual(methods, ["GET", "POST"] if desired else ["GET"])
+                    if desired:
+                        self.assertEqual(request.call_args[1]["json"], desired)
+
+    @patch.object(migration.requests, "request")
+    def test_declared_role_actions_are_still_synchronized(self, request):
+        client = migration.IamV4Client("bk_job", "test-secret", GATEWAY_URL)
+        old_action = {"id": "old_action", "resource_type_id": "biz"}
+        new_action = {"id": "new_action", "resource_type_id": "biz"}
+        desired = [{"id": "user", "actions": [new_action]}]
+        remote = [
+            {"id": "user", "actions": [old_action]},
+            {"id": "v3m_1", "actions": [old_action]},
+        ]
+        request.side_effect = [
+            response(200, {"data": {"results": remote, "count": 2}}),
+            response(204),
+            response(201),
+        ]
+        self.assertTrue(migration.sync_roles(client, "bk_job", desired, False))
+        self.assertEqual(
+            [call[0][0] for call in request.call_args_list], ["GET", "DELETE", "POST"]
+        )
+        action_url = (
+            GATEWAY_URL + "/api/v1/open/model/systems/bk_job/roles/user/actions/"
+        )
+        self.assertEqual(request.call_args_list[1][0][1], action_url)
+        self.assertEqual(request.call_args_list[1][1]["params"], {"ids": "old_action"})
+        self.assertEqual(request.call_args_list[2][0][1], action_url)
+        self.assertEqual(request.call_args_list[2][1]["json"], [new_action])
+
+
 if __name__ == "__main__":
     unittest.main()
