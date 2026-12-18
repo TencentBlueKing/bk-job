@@ -56,6 +56,9 @@ public class JobExecuteConfig {
     @Value("${job.execute.limit.fileTask.maxTasks:100000}")
     private Integer fileTasksMax;
 
+    @Value("${job.execute.limit.fileTask.maxSourceFileEntriesPerTarget:200}")
+    private Integer fileTaskMaxSourceFileEntriesPerTarget;
+
     @Value("${job.execute.limit.scriptTask.maxTargetServer:50000}")
     private Integer scriptTaskMaxTargetServer;
 

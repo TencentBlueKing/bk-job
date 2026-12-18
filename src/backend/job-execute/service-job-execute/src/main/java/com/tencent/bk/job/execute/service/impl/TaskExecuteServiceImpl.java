@@ -1249,7 +1249,7 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
             List<FileSourceDTO> fileSourceList = stepInstance.getFileSourceList();
             for (FileSourceDTO fileSource : fileSourceList) {
                 // 远程文件分发需要判断文件源主机是否为空
-                if (TaskFileTypeEnum.SERVER.getType() == fileSource.getFileType()) {
+                if (Integer.valueOf(TaskFileTypeEnum.SERVER.getType()).equals(fileSource.getFileType())) {
                     ExecuteTargetDTO executeTarget = fileSource.getServers();
                     if (executeTarget == null
                         || CollectionUtils.isEmpty(executeTarget.getExecuteObjectsCompatibly())) {
@@ -1269,6 +1269,22 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
         checkStepInstanceAtomicTasksLimit(taskInstance, stepInstanceList);
     }
 
+    private static long saturatingMultiply(long left, long right) {
+        try {
+            return Math.multiplyExact(left, right);
+        } catch (ArithmeticException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private static long saturatingAdd(long left, long right) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException e) {
+            return Long.MAX_VALUE;
+        }
+    }
+
     private void checkStepInstanceAtomicTasksLimit(TaskInstanceDTO taskInstance,
                                                    List<StepInstanceDTO> stepInstanceList) {
         String appCode = taskInstance.getAppCode();
@@ -1278,29 +1294,37 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
         for (StepInstanceDTO stepInstance : stepInstanceList) {
             String operator = stepInstance.getOperator();
             if (stepInstance.isFileStep()) {
-                int targetServerSize = stepInstance.getTargetExecuteObjectCount();
-                int totalSourceFileSize = 0;
+                long targetServerSize = stepInstance.getTargetExecuteObjectCount();
+                long totalSourceFileEntries = 0;
                 for (FileSourceDTO fileSource : stepInstance.getFileSourceList()) {
-                    int sourceServerSize = 1;
-                    Integer fileType = fileSource.getFileType();
-                    if (fileType == TaskFileTypeEnum.SERVER.getType() && fileSource.getServers() != null) {
-                        sourceServerSize = CollectionUtils.size(fileSource.getServers().getExecuteObjectsCompatibly());
-                    }
-                    int sourceFileSize = CollectionUtils.size(fileSource.getFiles());
-                    totalSourceFileSize += sourceServerSize * sourceFileSize;
+                    long sourceServerSize = Integer.valueOf(TaskFileTypeEnum.SERVER.getType())
+                        .equals(fileSource.getFileType())
+                        ? CollectionUtils.size(fileSource.getServers().getExecuteObjectsCompatibly()) : 1;
+                    long sourceFileSize = CollectionUtils.size(fileSource.getFiles());
+                    totalSourceFileEntries = saturatingAdd(totalSourceFileEntries,
+                        saturatingMultiply(sourceServerSize, sourceFileSize));
                 }
-                int totalFileTaskSize = totalSourceFileSize * targetServerSize;
+                long totalFileTaskSize = saturatingMultiply(totalSourceFileEntries, targetServerSize);
                 if (totalFileTaskSize > 10000) {
                     TASK_MONITOR_LOGGER.info("LargeTask|type:file|taskName:{}|appCode:{}|appId:{}|operator:{}"
                             + "|fileTaskSize:{}",
                         taskName, appCode, appId, operator, totalFileTaskSize);
                 }
-                if (totalFileTaskSize > jobExecuteConfig.getFileTasksMax()) {
+                Integer entryLimit = jobExecuteConfig.getFileTaskMaxSourceFileEntriesPerTarget();
+                if (entryLimit != null && entryLimit > 0 && totalSourceFileEntries > entryLimit) {
+                    log.info("Reject large task|type:file|limitType:sourceFileEntriesPerTarget|taskName:{}"
+                            + "|appCode:{}|appId:{}|operator:{}|totalSourceFileEntries:{}|maxAllowedSize:{}",
+                        taskName, appCode, appId, operator, totalSourceFileEntries, entryLimit);
+                    throw new AbortedException(ErrorCode.FILE_TASK_SOURCE_FILES_EXCEEDS_LIMIT,
+                        new Object[]{totalSourceFileEntries, entryLimit});
+                }
+                Integer fileTasksMax = jobExecuteConfig.getFileTasksMax();
+                if (fileTasksMax != null && fileTasksMax > 0 && totalFileTaskSize > fileTasksMax) {
                     log.info("Reject large task|type:file|taskName:{}|appCode:{}|appId:{}|operator" +
                             ":{}|totalFileTaskSize:{}|maxAllowedSize:{}",
-                        taskName, appCode, appId, operator, totalFileTaskSize, jobExecuteConfig.getFileTasksMax());
+                        taskName, appCode, appId, operator, totalFileTaskSize, fileTasksMax);
                     throw new AbortedException(ErrorCode.FILE_TASKS_EXCEEDS_LIMIT,
-                        new Integer[]{jobExecuteConfig.getFileTasksMax()});
+                        new Integer[]{fileTasksMax});
                 }
             } else if (stepInstance.isScriptStep()) {
                 int targetExecuteObjectSize = stepInstance.getTargetExecuteObjectCount();

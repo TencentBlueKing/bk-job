@@ -34,6 +34,12 @@ class TaskExecute extends ModuleBase {
     this.module = '/job-execute/web/execution';
   }
 
+  getFileTaskLimit() {
+    return Request.get(`${this.path}/file-task/limit`, {
+      cache: true,
+    });
+  }
+
   // 获取作业执行历史列表
   getAll(params = {}) {
     return Request.get(`${this.path}/task-execution-history/list`, {
