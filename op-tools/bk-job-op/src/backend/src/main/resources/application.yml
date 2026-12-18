@@ -61,6 +61,19 @@ management:
     env:
       enabled: true
 
+# 接口文档（SpringDoc OpenAPI）配置
+# 文档端点 /v3/api-docs 与 /swagger-ui/** 只读放行，不经过接口鉴权；
+# 不希望暴露接口文档的环境可设置 JOB_OP_OPENAPI_ENABLED=false 关闭（关闭后两类端点均返回404）
+springdoc:
+  api-docs:
+    enabled: ${JOB_OP_OPENAPI_ENABLED:true}
+  swagger-ui:
+    enabled: ${JOB_OP_OPENAPI_ENABLED:true}
+  # 只扫描OP系统的HTTP接口，排除MCP与Actuator端点
+  packages-to-scan: com.tencent.bk.job.controller
+  # 不把全局异常处理器的返回类型注入到每个接口，错误约定由各接口自行声明
+  override-with-generic-response: false
+
 # MCP认证配置
 mcp:
   # 认证token

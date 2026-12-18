@@ -45,6 +45,7 @@ val okhttpVersion = "4.12.0"
 val commonsCollectionsVersion = "4.4"
 val mybatisSpringBootVersion = "3.0.3"
 val mysqlConnectorVersion = "8.0.33"
+val springDocVersion = "2.8.17"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter")
@@ -58,6 +59,8 @@ dependencies {
     implementation("org.apache.commons:commons-lang3:$commonsLang3Version")
     implementation("org.apache.commons:commons-collections4:$commonsCollectionsVersion")
     implementation("com.squareup.okhttp3:okhttp:$okhttpVersion")
+    // 接口文档（OpenAPI 3 + Swagger UI）
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springDocVersion")
     compileOnly("org.projectlombok:lombok:1.18.24")
     annotationProcessor("org.projectlombok:lombok")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
@@ -72,6 +75,8 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jacksonVersion")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-joda:$jacksonVersion")
+    // SpringDoc依赖的swagger-core使用YAML序列化，与其余Jackson组件保持同一版本
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:$jacksonVersion")
 }
 
 tasks.withType<Test> {
