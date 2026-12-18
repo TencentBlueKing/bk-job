@@ -34,6 +34,7 @@ import com.tencent.bk.job.execute.model.web.request.WebFastExecuteScriptRequest;
 import com.tencent.bk.job.execute.model.web.request.WebFastPushFileRequest;
 import com.tencent.bk.job.execute.model.web.request.WebStepOperation;
 import com.tencent.bk.job.execute.model.web.request.WebTaskExecuteRequest;
+import com.tencent.bk.job.execute.model.web.vo.FileTaskLimitVO;
 import com.tencent.bk.job.execute.model.web.vo.StepExecuteVO;
 import com.tencent.bk.job.execute.model.web.vo.StepOperationVO;
 import com.tencent.bk.job.execute.model.web.vo.TaskExecuteVO;
@@ -41,6 +42,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -58,6 +60,10 @@ import io.swagger.v3.oas.annotations.Hidden;
 @RestController
 @WebAPI
 public interface WebExecuteTaskResource {
+
+    @Operation(summary = "获取文件分发限制")
+    @GetMapping("/file-task/limit")
+    Response<FileTaskLimitVO> getFileTaskLimit();
 
     @Operation(summary = "执行作业")
     @PostMapping(value = {"/task-execution"})

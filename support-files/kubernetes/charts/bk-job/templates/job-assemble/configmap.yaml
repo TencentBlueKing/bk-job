@@ -504,6 +504,7 @@ data:
             channels:
               available: mail,weixin,rtx
       execute:
+        limit: {{- toYaml .Values.executeConfig.limit | nindent 10 }}
         # 执行日志导出产生的临时文件相关配置        
         log-export:
           storage-backend: {{ .Values.executeConfig.logExport.storageBackend }}
