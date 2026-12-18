@@ -44,7 +44,7 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.Record1;
-import org.jooq.Record3;
+import org.jooq.Record4;
 import org.jooq.Result;
 import org.jooq.SelectLimitStep;
 import org.jooq.SelectSeekStep1;
@@ -506,10 +506,11 @@ abstract public class AbstractBaseHostDAO {
         val query = context.select(
                 TABLE.HOST_ID,
                 TABLE.APP_ID,
-                TABLE.LAST_TIME
+                TABLE.LAST_TIME,
+                TABLE.CLOUD_ID
             ).from(TABLE)
             .where(conditions);
-        Result<Record3<ULong, ULong, Long>> records = query.fetch();
+        Result<Record4<ULong, ULong, Long, Long>> records = query.fetch();
         List<BasicHostDTO> basicHostInfoList = new ArrayList<>();
 
         if (CollectionUtils.isNotEmpty(records)) {
@@ -517,7 +518,8 @@ abstract public class AbstractBaseHostDAO {
                 BasicHostDTO basicHost = new BasicHostDTO(
                     JooqDataTypeUtil.getLongFromULong(record.get(TABLE.HOST_ID)),
                     JooqDataTypeUtil.getLongFromULong(record.get(TABLE.APP_ID)),
-                    record.get(TABLE.LAST_TIME)
+                    record.get(TABLE.LAST_TIME),
+                    record.get(TABLE.CLOUD_ID)
                 );
                 basicHostInfoList.add(basicHost);
             });

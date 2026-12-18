@@ -233,7 +233,16 @@ public class BizHostSyncService {
                 );
                 return true;
             }
-            // 本地主机的时间戳与CMDB主机一致，且业务ID字段有有效值，不需要更新
+            // CMDB数据迁移可能只修改管控区ID，last_time不变，需要更新
+            Long cmdbCloudAreaId = hostProp.getCloudAreaId();
+            if (cmdbCloudAreaId != null && !cmdbCloudAreaId.equals(localHost.getCloudAreaId())) {
+                log.debug("Host cloud area changed, need to update, hostId={}, localCloudAreaId={}, cmdbCloudAreaId={}",
+                    localHost.getHostId(),
+                    localHost.getCloudAreaId(),
+                    cmdbCloudAreaId
+                );
+                return true;
+            }
             return false;
         } else {
             // 本地主机的时间戳更旧，需要更新
@@ -275,7 +284,8 @@ public class BizHostSyncService {
                 BasicHostDTO cmdbBasicHost = new BasicHostDTO(
                     hostProp.getHostId(),
                     bizId,
-                    lastTimeMills
+                    lastTimeMills,
+                    hostProp.getCloudAreaId()
                 );
                 cmdbBasicHosts.add(cmdbBasicHost);
             }
