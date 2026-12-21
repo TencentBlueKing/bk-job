@@ -521,6 +521,7 @@ CREATE TABLE `application`
     `bk_scope_id`         VARCHAR(32)                  DEFAULT '',
     `is_deleted`           TINYINT(1) UNSIGNED NOT NULL DEFAULT '0',
     `attrs`               TEXT                         DEFAULT NULL,
+    `tenant_id`           VARCHAR(32)         NOT NULL DEFAULT 'default',
     PRIMARY KEY (`app_id`),
     KEY (`app_type`)
 ) ENGINE = INNODB
