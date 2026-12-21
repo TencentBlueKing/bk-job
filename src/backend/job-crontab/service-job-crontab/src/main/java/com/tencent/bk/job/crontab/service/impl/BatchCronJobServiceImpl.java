@@ -25,6 +25,8 @@
 package com.tencent.bk.job.crontab.service.impl;
 
 import com.tencent.bk.audit.context.ActionAuditContext;
+import com.tencent.bk.job.common.constant.ErrorCode;
+import com.tencent.bk.job.common.exception.NotFoundException;
 import com.tencent.bk.job.common.model.User;
 import com.tencent.bk.job.common.model.dto.AppResourceScope;
 import com.tencent.bk.job.common.mysql.JobTransactional;
@@ -203,10 +205,13 @@ public class BatchCronJobServiceImpl implements BatchCronJobService {
                                List<Long> needAddCronIdList,
                                List<Long> needDeleteCronIdList) {
         Long cronJobId = cronJobReq.getId();
-        CronJobInfoDTO cronJobInfoFromReq = CronJobInfoDTO.fromReq(user.getUsername(), appId, cronJobReq);
-        cronJobInfoFromReq.setEnable(cronJobReq.getEnable());
+        CronJobInfoDTO cronJobInfoFromReq = CronJobInfoDTO.fromVariableAndEnableReq(
+            user.getUsername(), appId, cronJobReq);
         CronJobInfoDTO originCronJobInfo = cronJobDAO.getCronJobById(appId, cronJobId);
-        if (cronJobReq.getEnable()) {
+        if (originCronJobInfo == null) {
+            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
+        }
+        if (cronJobInfoFromReq.getEnable()) {
             try {
                 List<ServiceTaskVariable> taskVariables = null;
                 if (CollectionUtils.isNotEmpty(originCronJobInfo.getVariableValue())) {
@@ -222,22 +227,19 @@ public class BatchCronJobServiceImpl implements BatchCronJobService {
                     taskVariables,
                     user.getUsername()
                 );
-                if (cronJobDAO.updateCronJobById(cronJobInfoFromReq)) {
-                    needAddCronIdList.add(cronJobId);
-                }
             } catch (TaskExecuteAuthFailedException e) {
                 log.error("Error while pre auth cron execute!", e);
                 throw e;
             }
-        } else {
-            if (cronJobDAO.updateCronJobById(cronJobInfoFromReq)) {
-                needDeleteCronIdList.add(cronJobId);
-            }
+        }
+        if (cronJobDAO.updateVariableAndEnableById(cronJobInfoFromReq)) {
+            List<Long> cronIds = cronJobInfoFromReq.getEnable() ? needAddCronIdList : needDeleteCronIdList;
+            cronIds.add(cronJobId);
         }
         CronJobInfoDTO updateCronJobInfo = cronJobDAO.getCronJobById(appId, cronJobId);
         ActionAuditContext.current().addInstanceInfo(
             String.valueOf(cronJobId),
-            cronJobReq.getName(),
+            originCronJobInfo.getName(),
             originCronJobInfo,
             updateCronJobInfo
         );

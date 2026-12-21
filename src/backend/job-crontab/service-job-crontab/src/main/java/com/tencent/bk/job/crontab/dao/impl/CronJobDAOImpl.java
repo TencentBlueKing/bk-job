@@ -439,6 +439,23 @@ public class CronJobDAOImpl implements CronJobDAO {
     }
 
     @Override
+    public boolean updateVariableAndEnableById(CronJobInfoDTO cronJob) {
+        List<Condition> conditions = buildNotDeleteConditions();
+        conditions.add(TABLE.APP_ID.eq(ULong.valueOf(cronJob.getAppId())));
+        conditions.add(TABLE.ID.eq(ULong.valueOf(cronJob.getId())));
+
+        UpdateSetMoreStep<CronJobRecord> updateStep = context.update(TABLE)
+            .set(TABLE.IS_ENABLE, DbUtils.getBooleanValue(cronJob.getEnable()))
+            .set(TABLE.LAST_MODIFY_USER, cronJob.getLastModifyUser())
+            .set(TABLE.LAST_MODIFY_TIME, ULong.valueOf(cronJob.getLastModifyTime()));
+        if (CollectionUtils.isNotEmpty(cronJob.getVariableValue())) {
+            standardizeDynamicGroupId(cronJob.getVariableValue());
+            updateStep = updateStep.set(TABLE.VARIABLE_VALUE, cronJob.getEncryptedVariableValue());
+        }
+        return 1 == updateStep.where(conditions).limit(1).execute();
+    }
+
+    @Override
     public boolean updateCronJobErrorById(CronJobInfoDTO cronJobErrorInfo) {
         List<Condition> conditions = new ArrayList<>();
         conditions.add(TABLE.ID.equal(ULong.valueOf(cronJobErrorInfo.getId())));
