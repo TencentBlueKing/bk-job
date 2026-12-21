@@ -376,7 +376,8 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    public boolean checkCreateParam(AccountCreateUpdateReq req, boolean checkAlias, boolean checkAccountName) {
+    public boolean checkCreateParam(String tenantId, AccountCreateUpdateReq req, boolean checkAlias,
+                                    boolean checkAccountName) {
         // 检查账号别名
         if (checkAlias) {
             try {
@@ -411,8 +412,11 @@ public class AccountServiceImpl implements AccountService {
                 new String[]{"account", "Parameter account cannot be blank"});
         }
         if (checkAccountName) {
+            if (StringUtils.isBlank(tenantId)) {
+                throw new NotFoundException(ErrorCode.APP_NOT_EXIST);
+            }
             OSTypeEnum osType = accountType.getOsType();
-            AccountNameRule accountNameRule = globalSettingsService.getCurrentAccountNameRule(osType);
+            AccountNameRule accountNameRule = globalSettingsService.getCurrentAccountNameRule(tenantId, osType);
             if (accountNameRule != null) {
                 String expression = accountNameRule.getExpression();
                 // 正则匹配

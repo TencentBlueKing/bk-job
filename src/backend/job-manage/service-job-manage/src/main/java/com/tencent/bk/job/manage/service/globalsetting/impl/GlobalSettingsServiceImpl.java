@@ -247,7 +247,7 @@ public class GlobalSettingsServiceImpl implements GlobalSettingsService {
     }
 
     @Override
-    public AccountNameRule getCurrentAccountNameRule(OSTypeEnum osType) {
+    public AccountNameRule getCurrentAccountNameRule(String tenantId, OSTypeEnum osType) {
         String normalLang = LocaleUtils.getNormalLang(JobContextUtil.getUserLang());
         GlobalSettingDTO currentNameRulesDTO;
         String globalSettingKey;
@@ -259,7 +259,7 @@ public class GlobalSettingsServiceImpl implements GlobalSettingsService {
             globalSettingKey = GlobalSettingKeys.KEY_CURRENT_NAME_RULES;
         }
         List<AccountNameRule> currentNameRules;
-        currentNameRulesDTO = globalSettingDAO.getGlobalSetting(globalSettingKey);
+        currentNameRulesDTO = globalSettingDAO.getGlobalSetting(globalSettingKey, tenantId);
         if (currentNameRulesDTO != null) {
             currentNameRules = JsonUtils.fromJson(currentNameRulesDTO.getValue(),
                 new TypeReference<List<AccountNameRule>>() {

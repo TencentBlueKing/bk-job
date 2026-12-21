@@ -85,9 +85,9 @@ public class WebAppAccountResourceImpl implements WebAppAccountResource {
                                            String scopeType,
                                            String scopeId,
                                            @AuditRequestBody AccountCreateUpdateReq accountCreateUpdateReq) {
-        accountService.checkCreateParam(accountCreateUpdateReq, true, true);
-
         User user = JobContextUtil.getUser();
+        accountService.checkCreateParam(user.getTenantId(), accountCreateUpdateReq, true, true);
+
         accountService.decryptPwdFromReqIfNeeded(accountCreateUpdateReq);
         AccountDTO newAccount = accountService.buildCreateAccountDTO(user.getUsername(), appResourceScope.getAppId(),
             accountCreateUpdateReq);

@@ -182,8 +182,8 @@ public interface AccountService {
      */
     boolean isSystemAccountRefByDbAccount(Long accountId);
 
-    boolean checkCreateParam(AccountCreateUpdateReq accountCreateUpdateReq, boolean checkAlias,
-                             boolean checkAccountName);
+    boolean checkCreateParam(String tenantId, AccountCreateUpdateReq accountCreateUpdateReq,
+                             boolean checkAlias, boolean checkAccountName);
 
     AccountDTO buildCreateAccountDTO(String username, long appId, AccountCreateUpdateReq accountCreateUpdateReq);
 
