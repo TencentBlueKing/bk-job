@@ -212,7 +212,8 @@ public class EsbCronJobResourceImpl implements EsbCronJobResource {
             result = cronJobService.createCronJobInfo(JobContextUtil.getUser(), cronJobInfo);
         }
         if (result.getId() > 0) {
-            esbCronInfoResponse = CronJobInfoDTO.toEsbCronInfo(cronJobService.getCronJobInfoById(result.getId()));
+            esbCronInfoResponse = CronJobInfoDTO.toEsbCronInfo(
+                cronJobService.getCronJobInfoById(request.getAppId(), result.getId()));
             return EsbResp.buildSuccessResp(esbCronInfoResponse);
         } else {
             throw new InternalException(ErrorCode.UPDATE_CRON_JOB_FAILED);

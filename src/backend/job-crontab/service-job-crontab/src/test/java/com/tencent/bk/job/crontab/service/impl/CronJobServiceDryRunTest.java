@@ -67,9 +67,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 定时任务 dryRun（预检）返回点单测。
+ * 定时任务预检及详情查询的业务范围校验。
  * <p>
- * <b>这个测试类存在的唯一目的：锁住"预检不写数据"这条性质。</b>
  * 带审批的接口在创建审批任务时用 dryRun 触发完整业务校验，如果日后有人在返回点之上插入写操作
  * （落定时任务、改状态、注册调度），预检就会静默地变成一次真实操作 —— 用户还没审批，定时任务已经建好并跑起来了。
  */
@@ -192,9 +191,45 @@ class CronJobServiceDryRunTest {
     }
 
     @Test
+    @DisplayName("详情查询：本业务任务正常鉴权并加载通知配置")
+    void getCronJobInfo_loadsScopedJob() {
+        CronJobInfoDTO cron = buildCronJobInfo(CRON_JOB_ID);
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(cron);
+
+        assertThat(service.getCronJobInfoById(operator, APP_ID, CRON_JOB_ID)).isSameAs(cron);
+        verify(cronAuthService).authManageCron(eq(operator), any(AppResourceScope.class), eq(CRON_JOB_ID), any());
+        verify(customNotifyPolicyService).getCronJobCustomNotifyPolicyById(APP_ID, CRON_JOB_ID);
+    }
+
+    @Test
+    @DisplayName("详情查询：其他业务的任务按不存在处理，不加载通知配置")
+    void getCronJobInfo_rejectsOtherApp() {
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+
+        assertThatThrownBy(() -> service.getCronJobInfoById(operator, APP_ID + 1, CRON_JOB_ID))
+            .isInstanceOf(NotFoundException.class);
+        verify(cronJobDAO).getCronJobById(APP_ID + 1, CRON_JOB_ID);
+        verifyNoInteractions(customNotifyPolicyService);
+    }
+
+    @Test
+    @DisplayName("预检更新：当前业务下找不到任务时不回填审批信息")
+    void dryRunUpdate_rejectsOtherApp() {
+        CronJobInfoDTO request = buildCronJobInfo(CRON_JOB_ID);
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+        request.setAppId(APP_ID + 1);
+
+        assertThatThrownBy(() -> service.dryRunUpdateCronJobInfo(operator, request))
+            .isInstanceOf(NotFoundException.class);
+        verify(cronJobDAO).getCronJobById(APP_ID + 1, CRON_JOB_ID);
+        verify(cronJobDAO, never()).updateCronJobById(any());
+        verifyNoInteractions(customNotifyPolicyService, executeTaskService, crontabMQEventDispatcher);
+    }
+
+    @Test
     @DisplayName("预检更新：不更新定时任务、不变更调度")
     void dryRunUpdate_noWriteOperations() {
-        when(cronJobDAO.getCronJobById(CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
 
         CronJobInfoDTO result = service.dryRunUpdateCronJobInfo(operator, buildCronJobInfo(CRON_JOB_ID));
 
@@ -210,7 +245,7 @@ class CronJobServiceDryRunTest {
     void dryRunUpdate_fillsUnchangedFieldsForApproval() {
         CronJobInfoDTO originCron = buildCronJobInfo(CRON_JOB_ID);
         originCron.setVariableValue(Collections.singletonList(buildVariable("version", "v1.2.3")));
-        when(cronJobDAO.getCronJobById(CRON_JOB_ID)).thenReturn(originCron);
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(originCron);
         // 更新接口允许只传要改的字段，这里只改了定时规则
         CronJobInfoDTO updateReq = new CronJobInfoDTO();
         updateReq.setId(CRON_JOB_ID);

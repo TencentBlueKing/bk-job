@@ -59,14 +59,6 @@ public interface CronJobDAO {
                                                                     BaseSearchCondition baseSearchCondition);
 
     /**
-     * 根据定时任务 ID 查询定时任务信息
-     *
-     * @param cronJobId 定时任务 ID
-     * @return 定时任务信息
-     */
-    CronJobInfoDTO getCronJobById(long cronJobId);
-
-    /**
      * 根据定时任务 IDs 查询定时任务信息
      *
      * @param cronJobIdList 定时任务 IDs

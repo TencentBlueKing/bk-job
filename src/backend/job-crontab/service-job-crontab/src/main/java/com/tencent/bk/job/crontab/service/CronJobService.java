@@ -52,20 +52,13 @@ public interface CronJobService {
                                                              BaseSearchCondition baseSearchCondition);
 
     /**
-     * 根据 ID 查询定时任务信息
+     * 根据业务和任务 ID 查询完整的定时任务详情
      *
-     * @param cronJobId 定时任务 ID
-     * @return 定时任务信息
-     */
-    CronJobInfoDTO getCronJobInfoById(Long cronJobId);
-
-    /**
-     * 根据 ID 查询完整的定时任务详情
-     *
+     * @param appId     业务 ID
      * @param cronJobId 定时任务 ID
      * @return 带有自定义消息通知配置定时任务信息
      */
-    public CronJobInfoDTO getIntegralCronJobInfoById(Long cronJobId);
+    public CronJobInfoDTO getIntegralCronJobInfoById(Long appId, Long cronJobId);
 
     /**
      * 根据 IDs 查询定时任务信息，返回Map

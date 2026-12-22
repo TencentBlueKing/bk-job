@@ -352,7 +352,7 @@ public class EsbCronJobV3ResourceImpl implements EsbCronJobV3Resource {
         }
         if (result.getId() > 0) {
             esbCronInfoV3DTO =
-                CronJobInfoDTO.toEsbCronInfoV3Response(cronJobService.getCronJobInfoById(result.getId()));
+                CronJobInfoDTO.toEsbCronInfoV3Response(cronJobService.getCronJobInfoById(appId, result.getId()));
             return EsbResp.buildSuccessResp(esbCronInfoV3DTO);
         } else {
             throw new InternalException(ErrorCode.UPDATE_CRON_JOB_FAILED);
