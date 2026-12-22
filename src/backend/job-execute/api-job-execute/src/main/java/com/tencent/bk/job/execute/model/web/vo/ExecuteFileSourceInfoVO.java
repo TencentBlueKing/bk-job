@@ -31,6 +31,7 @@ import com.tencent.bk.job.common.util.ListUtil;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import jakarta.validation.Valid;
 import java.util.List;
 
 @Data
@@ -50,6 +51,7 @@ public class ExecuteFileSourceInfoVO {
     private String fileSize;
 
     @Schema(description = "主机列表")
+    @Valid
     private TaskTargetVO host;
 
     @Schema(description = "主机账号")

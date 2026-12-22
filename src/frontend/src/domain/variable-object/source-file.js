@@ -204,8 +204,8 @@ export default class SourceFile {
      * @returns { String }
      */
   get serverDesc() {
-    if (this.host.variable) {
-      return this.host.variable;
+    if (this.variable) {
+      return _.escape(this.variable);
     }
     const textArr = [];
     const {
