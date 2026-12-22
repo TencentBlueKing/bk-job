@@ -28,6 +28,7 @@ import com.tencent.bk.job.common.constant.AccountCategoryEnum;
 import com.tencent.bk.job.common.context.JobContextThreadLocal;
 import com.tencent.bk.job.common.exception.InvalidParamException;
 import com.tencent.bk.job.common.exception.NotFoundException;
+import com.tencent.bk.job.common.i18n.service.MessageI18nService;
 import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.model.User;
 import com.tencent.bk.job.common.model.dto.AppResourceScope;
@@ -46,6 +47,8 @@ import com.tencent.bk.job.manage.dao.globalsetting.GlobalSettingDAO;
 import com.tencent.bk.job.manage.model.dto.GlobalSettingDTO;
 import com.tencent.bk.job.manage.model.web.request.AccountCreateUpdateReq;
 import com.tencent.bk.job.manage.model.web.request.globalsetting.AccountNameRule;
+import com.tencent.bk.job.manage.model.web.vo.globalsetting.AccountNameRuleVO;
+import com.tencent.bk.job.manage.model.web.vo.globalsetting.AccountNameRulesWithDefaultVO;
 import com.tencent.bk.job.manage.service.globalsetting.impl.GlobalSettingsServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,6 +75,8 @@ class AccountNameRuleTest {
 
     @Mock
     private GlobalSettingDAO globalSettingDAO;
+    @Mock
+    private MessageI18nService i18nService;
     @Mock
     private TenantService tenantService;
     @Mock
@@ -106,6 +111,9 @@ class AccountNameRuleTest {
     void createFromWeb() {
         JobContextUtil.setUser(user);
         setRule(RULE_KEY);
+        AccountNameRulesWithDefaultVO rules = globalSettingsService.getAccountNameRules();
+        assertThat(rules.getCurrentRules()).hasSize(1);
+        assertThat(rules.getCurrentRules().get(0).getExpression()).isEqualTo("bk_.*");
         WebAppAccountResourceImpl resource = new WebAppAccountResourceImpl(accountService, accountAuthService, null);
         assertThatThrownBy(() -> resource.saveAccount("admin", scope, "biz", "100", request("root")))
             .isInstanceOf(InvalidParamException.class);
@@ -136,10 +144,30 @@ class AccountNameRuleTest {
     }
 
     @Test
-    @DisplayName("业务租户未配置命名规则时保持原有行为")
+    @DisplayName("租户未配置命名规则时，页面和服务端均使用内置规则")
     void noRuleConfigured() {
+        JobContextUtil.setUser(user);
+        AccountNameRulesWithDefaultVO rules = globalSettingsService.getAccountNameRules();
+        assertThat(rules.getCurrentRules()).isEqualTo(rules.getDefaultRules());
+        assertThat(rules.getCurrentRules()).hasSize(3);
+        for (AccountNameRuleVO rule : rules.getCurrentRules()) {
+            AccountNameRule current = globalSettingsService.getCurrentAccountNameRule(TENANT_ID, rule.getOsType());
+            assertThat(current).isNotNull();
+            assertThat(current.getExpression()).isEqualTo(rule.getExpression());
+        }
         assertThat(accountService.checkCreateParam(TENANT_ID, request("root"), true, true)).isTrue();
-        verify(globalSettingDAO).getGlobalSetting(RULE_KEY, TENANT_ID);
+        assertThatThrownBy(() -> accountService.checkCreateParam(TENANT_ID, request("Root"), true, true))
+            .isInstanceOf(InvalidParamException.class);
+    }
+
+    @Test
+    @DisplayName("英文环境下未配置规则时，内部创建账号也按内置规则校验")
+    void fallbackWithoutUserContext() {
+        JobContextUtil.setUserLang("en");
+        when(tenantService.getTenantIdByAppId(APP_ID)).thenReturn(TENANT_ID);
+        assertThatThrownBy(() -> serviceResource.saveOrGetAccount("admin", null, null, null, APP_ID, request("Root")))
+            .isInstanceOf(InvalidParamException.class);
+        verify(globalSettingDAO).getGlobalSetting(GlobalSettingKeys.KEY_CURRENT_NAME_RULES_EN, TENANT_ID);
     }
 
     @Test
