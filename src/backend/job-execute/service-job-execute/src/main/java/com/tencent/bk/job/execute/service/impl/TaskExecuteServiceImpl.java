@@ -1266,6 +1266,7 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
     }
 
     private void checkStepInstance(TaskInstanceDTO taskInstance, List<StepInstanceDTO> stepInstanceList) {
+        // 检查步骤引用的执行对象不为空
         stepInstanceList.forEach(this::checkStepInstanceTargetsAndSources);
         // 检查步骤的GSE原子任务上限
         checkStepInstanceAtomicTasksLimit(taskInstance, stepInstanceList);
