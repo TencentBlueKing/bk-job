@@ -26,6 +26,7 @@ package com.tencent.bk.job.execute.service.impl;
 
 import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.exception.AbortedException;
+import com.tencent.bk.job.common.exception.InvalidParamException;
 import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
 import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.model.User;
@@ -46,6 +47,8 @@ import com.tencent.bk.job.execute.engine.quota.limit.RunningJobResourceQuotaMana
 import com.tencent.bk.job.execute.model.AccountDTO;
 import com.tencent.bk.job.execute.model.ExecuteTargetDTO;
 import com.tencent.bk.job.execute.model.FastTaskDTO;
+import com.tencent.bk.job.execute.model.FileDetailDTO;
+import com.tencent.bk.job.execute.model.FileSourceDTO;
 import com.tencent.bk.job.execute.model.StepInstanceDTO;
 import com.tencent.bk.job.execute.model.TaskExecuteParam;
 import com.tencent.bk.job.execute.model.TaskInstanceDTO;
@@ -62,6 +65,7 @@ import com.tencent.bk.job.execute.service.TaskOperationLogService;
 import com.tencent.bk.job.execute.service.TaskPlanService;
 import com.tencent.bk.job.execute.service.rolling.RollingConfigService;
 import com.tencent.bk.job.manage.GlobalAppScopeMappingService;
+import com.tencent.bk.job.manage.api.common.constants.task.TaskFileTypeEnum;
 import com.tencent.bk.job.manage.api.inner.ServiceTaskTemplateResource;
 import com.tencent.bk.job.manage.api.inner.ServiceUserResource;
 import com.tencent.bk.job.manage.model.inner.ServiceScriptCheckResultItemDTO;
@@ -191,6 +195,22 @@ public class TaskExecuteServiceDryRunTest {
         );
         operator = new User("tenant-1", "admin", "admin");
         stubPassThroughChecks();
+    }
+
+    @Test
+    @DisplayName("预检拒绝非法本地文件引用，不创建执行实例")
+    void fastTaskDryRun_rejectsInvalidLocalFileBeforeSaving() {
+        FastTaskDTO fastTask = scriptFastTask(true);
+        FileSourceDTO source = new FileSourceDTO();
+        source.setFileType(TaskFileTypeEnum.LOCAL.getType());
+        source.setFiles(Collections.singletonList(new FileDetailDTO("/absolute.txt")));
+        fastTask.getStepInstance().setExecuteType(StepExecuteTypeEnum.SEND_FILE);
+        fastTask.getStepInstance().setFileSourceList(Collections.singletonList(source));
+
+        assertThatThrownBy(() -> service.executeFastTask(fastTask))
+            .isInstanceOf(InvalidParamException.class)
+            .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ILLEGAL_FILE);
+        verifyNoInteractions(taskInstanceService, stepInstanceService, taskExecuteMQEventDispatcher);
     }
 
     // ========================================================================

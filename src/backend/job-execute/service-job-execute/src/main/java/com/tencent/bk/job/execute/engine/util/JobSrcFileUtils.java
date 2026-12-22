@@ -25,7 +25,10 @@
 package com.tencent.bk.job.execute.engine.util;
 
 import com.google.common.collect.Sets;
+import com.tencent.bk.job.common.constant.ErrorCode;
+import com.tencent.bk.job.common.exception.InvalidParamException;
 import com.tencent.bk.job.common.util.FilePathUtils;
+import com.tencent.bk.job.common.util.file.PathUtil;
 import com.tencent.bk.job.execute.engine.consts.FileDirTypeConf;
 import com.tencent.bk.job.execute.engine.model.ExecuteObject;
 import com.tencent.bk.job.execute.engine.model.FileDest;
@@ -39,15 +42,23 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 源文件工具类
  */
 public class JobSrcFileUtils {
+    private static final Pattern WINDOWS_ABSOLUTE_PATH = Pattern.compile("^[a-zA-Z]:/");
+
     /**
      * 构造源文件路径与目标文件路径的映射关系
      *
@@ -108,6 +119,50 @@ public class JobSrcFileUtils {
         }
         return fileSource.getFileType() == TaskFileTypeEnum.SERVER.getType()
             || fileSource.getFileType() == TaskFileTypeEnum.FILE_SOURCE.getType();
+    }
+
+    /**
+     * 提交任务时文件可能尚未准备到分发节点，只校验上传文件的相对路径。
+     */
+    public static void validateLocalFiles(List<FileDetailDTO> files) {
+        if (CollectionUtils.isEmpty(files)) {
+            throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+        }
+        for (FileDetailDTO file : files) {
+            String path = file == null ? null : file.getFilePath();
+            if (StringUtils.isBlank(path) || path.indexOf('\0') >= 0) {
+                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+            }
+            String relativePath = path.replace('\\', '/');
+            if (relativePath.startsWith("/") || WINDOWS_ABSOLUTE_PATH.matcher(relativePath).lookingAt()) {
+                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+            }
+            String[] parts = relativePath.split("/", -1);
+            String fileName = parts[parts.length - 1];
+            if (StringUtils.isBlank(fileName) || ".".equals(fileName) || Arrays.asList(parts).contains("..")) {
+                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+            }
+        }
+    }
+
+    /**
+     * 在本地存储的文件准备节点检查实际文件，解析已下发任务的结果时不要求文件仍然存在。
+     */
+    public static boolean areLocalFilesInUploadDir(String jobStorageRootDir, List<FileDetailDTO> files) {
+        String uploadDir = NFSUtils.getFileDir(jobStorageRootDir, FileDirTypeConf.UPLOAD_FILE_DIR);
+        try {
+            validateLocalFiles(files);
+            Path root = Path.of(uploadDir).toRealPath();
+            for (FileDetailDTO file : files) {
+                Path source = PathUtil.resolveSafely(uploadDir, file.getFilePath()).toPath().toRealPath();
+                if (!source.startsWith(root) || !Files.isRegularFile(source)) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (IOException | InvalidParamException e) {
+            return false;
+        }
     }
 
     /**
@@ -177,11 +232,12 @@ public class JobSrcFileUtils {
                 }
             } else if (fileSource.getFileType() == TaskFileTypeEnum.LOCAL.getType()) {
                 // 本地文件
+                validateLocalFiles(files);
+                String uploadDir = NFSUtils.getFileDir(jobStorageRootDir, FileDirTypeConf.UPLOAD_FILE_DIR);
                 for (FileDetailDTO file : files) {
-                    Pair<String, String> fileNameAndPath = FilePathUtils.parseDirAndFileName(file.getFilePath());
-                    String dir = NFSUtils.getFileDir(jobStorageRootDir, FileDirTypeConf.UPLOAD_FILE_DIR)
-                        + fileNameAndPath.getLeft();
-                    String fileName = fileNameAndPath.getRight();
+                    File source = PathUtil.resolveSafely(uploadDir, file.getFilePath());
+                    String dir = source.getParent();
+                    String fileName = source.getName();
                     ExecuteTargetDTO executeTarget = fileSource.getServers();
                     if (executeTarget != null
                         && CollectionUtils.isNotEmpty(executeTarget.getExecuteObjectsCompatibly())) {
@@ -196,7 +252,7 @@ public class JobSrcFileUtils {
                                     fileName,
                                     "root",
                                     null,
-                                    FilePathUtils.parseDirAndFileName(file.getFilePath()).getRight()
+                                    fileName
                                 )
                             );
                         }

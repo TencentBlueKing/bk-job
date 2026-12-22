@@ -31,6 +31,7 @@ import com.tencent.bk.job.common.model.dto.HostDTO;
 import com.tencent.bk.job.execute.config.FileDistributeConfig;
 import com.tencent.bk.job.execute.config.LocalFileConfigForExecute;
 import com.tencent.bk.job.execute.engine.prepare.JobTaskContext;
+import com.tencent.bk.job.execute.engine.util.JobSrcFileUtils;
 import com.tencent.bk.job.execute.model.ExecuteTargetDTO;
 import com.tencent.bk.job.execute.model.FileSourceDTO;
 import com.tencent.bk.job.execute.model.StepInstanceBaseDTO;
@@ -110,8 +111,17 @@ public class LocalFilePrepareService {
         if (!JobConstants.FILE_STORAGE_BACKEND_ARTIFACTORY.equals(
             localFileConfigForExecute.getStorageBackend()
         )) {
-            log.info("artifactory is not enable, not need to prepare local file");
-            resultHandler.onSuccess(new NFSLocalFilePrepareTask(false));
+            NFSLocalFilePrepareTask task = new NFSLocalFilePrepareTask(false);
+            for (FileSourceDTO source : fileSourceList) {
+                if (source.getFileType() == TaskFileTypeEnum.LOCAL.getType()
+                    && !JobSrcFileUtils.areLocalFilesInUploadDir(
+                        fileDistributeConfig.getJobDistributeRootPath(), source.getFiles())) {
+                    log.warn("[{}] Invalid or unavailable local source file", stepInstance.getUniqueKey());
+                    resultHandler.onFailed(task);
+                    return;
+                }
+            }
+            resultHandler.onSuccess(task);
             return;
         }
         ArtifactoryLocalFilePrepareTask task = new ArtifactoryLocalFilePrepareTask(
