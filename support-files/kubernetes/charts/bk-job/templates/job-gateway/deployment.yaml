@@ -69,6 +69,9 @@ spec:
           imagePullPolicy: {{ .Values.gatewayConfig.image.pullPolicy }}
           env:
             {{- include "job.common.env" . | nindent 12 }}
+            {{- if .Values.gatewayConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.gatewayConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-gateway"
             - name: BK_JOB_JVM_OPTION

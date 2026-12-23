@@ -70,6 +70,9 @@ spec:
           imagePullPolicy: {{ .Values.fileGatewayConfig.image.pullPolicy }}
           env:
             {{- include "job.common.env" . | nindent 12 }}
+            {{- if .Values.fileGatewayConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.fileGatewayConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-file-gateway"
             - name: BK_JOB_JVM_OPTION

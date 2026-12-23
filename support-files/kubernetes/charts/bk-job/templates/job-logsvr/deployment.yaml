@@ -69,6 +69,9 @@ spec:
           imagePullPolicy: {{ .Values.logsvrConfig.image.pullPolicy }}
           env:
             {{- include "job.common.env" . | nindent 12 }}
+            {{- if .Values.logsvrConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.logsvrConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-logsvr"
             - name: BK_JOB_JVM_OPTION

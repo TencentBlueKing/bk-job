@@ -70,6 +70,9 @@ spec:
           imagePullPolicy: {{ .Values.assembleConfig.image.pullPolicy }}
           env:
             {{- include "job.common.env" . | nindent 12 }}
+            {{- if .Values.assembleConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.assembleConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-assemble"
             - name: BK_JOB_JVM_OPTION
