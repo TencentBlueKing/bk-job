@@ -80,19 +80,44 @@ class FileSourceVariableValidationTest {
     @Test
     @DisplayName("作业模板保存时校验文件步骤中的源服务器变量")
     void validateTemplateFileSource() {
+        TaskTemplateCreateUpdateReq request = templateWithFileSource("<b>host</b>");
+
+        assertThat(validator.validate(request))
+            .extracting(violation -> violation.getPropertyPath().toString())
+            .containsOnly("steps[0].fileStepInfo.fileSourceList[0].host.variable");
+    }
+
+    @Test
+    @DisplayName("存量源服务器变量名不合法时，保留文件步骤应拒绝，删除步骤应允许保存")
+    void validateExistingFileStepOnUpdate() {
+        TaskTemplateCreateUpdateReq request = templateWithFileSource("host-name");
+        request.setId(1L);
+        request.setName("更新模板");
+        TaskStepVO step = request.getSteps().get(0);
+        step.setId(2L);
+        step.setDelete(0);
+
+        assertThat(validator.validate(request))
+            .extracting(violation -> violation.getPropertyPath().toString())
+            .containsExactly("steps[0].fileStepInfo.fileSourceList[0].host.variable");
+
+        step.setDelete(1);
+        assertThat(validator.validate(request)).isEmpty();
+        request.validate();
+    }
+
+    private TaskTemplateCreateUpdateReq templateWithFileSource(String variable) {
         TaskTargetVO host = new TaskTargetVO();
-        host.setVariable("<b>host</b>");
+        host.setVariable(variable);
         TaskFileSourceInfoVO source = new TaskFileSourceInfoVO();
         source.setHost(host);
         TaskFileStepVO fileStep = new TaskFileStepVO();
         fileStep.setFileSourceList(List.of(source));
         TaskStepVO step = new TaskStepVO();
+        step.setType(2);
         step.setFileStepInfo(fileStep);
         TaskTemplateCreateUpdateReq request = new TaskTemplateCreateUpdateReq();
         request.setSteps(List.of(step));
-
-        assertThat(validator.validate(request))
-            .extracting(violation -> violation.getPropertyPath().toString())
-            .containsOnly("steps[0].fileStepInfo.fileSourceList[0].host.variable");
+        return request;
     }
 }
