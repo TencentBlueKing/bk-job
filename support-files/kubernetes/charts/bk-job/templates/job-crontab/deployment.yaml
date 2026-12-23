@@ -75,6 +75,9 @@ spec:
             {{- else }}
             {{- include "job.kms.env" (dict "context" . "names" (list "mariadb" "rabbitmq" "redis" "common")) | nindent 12 }}
             {{- end }}
+            {{- if .Values.crontabConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.crontabConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-crontab"
             - name: BK_JOB_JVM_OPTION

@@ -1214,7 +1214,7 @@ Return environment variables for a given micro service
 {{- define "job.service.extra.env" -}}
 {{- $extraEnv := . -}}
 {{- if $extraEnv -}}
-{{- range $extraEnv -}}
+{{- range $extraEnv }}
 - name: {{ .name }}
   value: {{ .value | quote }}
 {{- end -}}

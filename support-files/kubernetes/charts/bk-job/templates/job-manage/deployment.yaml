@@ -71,6 +71,9 @@ spec:
           env:
             {{- include "job.common.env" . | nindent 12 }}
             {{- include "job.kms.env" (dict "context" . "names" (list "mariadb" "rabbitmq" "redis" "common" "manage")) | nindent 12 }}
+            {{- if .Values.manageConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.manageConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-manage"
             - name: BK_JOB_EDITION

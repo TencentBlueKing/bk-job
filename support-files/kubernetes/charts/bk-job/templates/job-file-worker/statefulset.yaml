@@ -70,6 +70,9 @@ spec:
           env:
             {{- include "job.common.env" . | nindent 12 }}
             {{- include "job.kms.env" (dict "context" . "names" (list "common" "file-worker")) | nindent 12 }}
+            {{- if .Values.fileWorkerConfig.extraEnv }}
+            {{- include "job.service.extra.env" .Values.fileWorkerConfig.extraEnv | nindent 12 }}
+            {{- end }}
             - name: BK_JOB_APP_NAME
               value: "job-file-worker"
             - name: BK_JOB_JVM_OPTION

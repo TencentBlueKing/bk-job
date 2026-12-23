@@ -159,6 +159,17 @@ bitnami/rabbitmq
 | `bkLogConfig.file.accessLog.dataId`     | job-gateway网关access日志采集到的dataId  | ``       |
 | `bkLogConfig.std.dataId`                | 容器标准输出日志采集到的dataId             | ``       |
 
+### Java 服务额外环境变量
+
+各 Java 服务可通过对应模块的 `extraEnv` 单独配置环境变量。Chart 默认不设置 `MALLOC_ARENA_MAX`。以下示例仅对 Job-Manage 生效，具体数值请根据部署环境和并发压测结果选择。
+
+```yaml
+manageConfig:
+  extraEnv:
+    - name: MALLOC_ARENA_MAX
+      value: "8"
+```
+
 ### 微服务网关Job-Gateway配置
 |参数|描述|默认值 |
 |---|---|---|
