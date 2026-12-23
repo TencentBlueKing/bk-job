@@ -32,7 +32,6 @@ import com.tencent.bk.job.execute.model.FileSourceDTO;
 import com.tencent.bk.job.execute.model.StepInstanceDTO;
 import com.tencent.bk.job.execute.service.LogService;
 import com.tencent.bk.job.execute.service.TaskInstanceService;
-import com.tencent.bk.job.manage.api.common.constants.task.TaskFileTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -113,7 +112,7 @@ public class ArtifactoryLocalFilePrepareTask implements JobTaskContext {
                 log.warn("[{}]:fileSourceDTO is null", stepInstance.getUniqueKey());
                 continue;
             }
-            if (fileSourceDTO.isLocalUpload() || fileSourceDTO.getFileType() == TaskFileTypeEnum.LOCAL.getType()) {
+            if (fileSourceDTO.isLocalUploadFileSource()) {
                 List<FileDetailDTO> files = fileSourceDTO.getFiles();
                 for (FileDetailDTO file : files) {
                     ExecuteObject sourceExecuteObject = fileSourceDTO.getServers().getExecuteObjectsCompatibly().get(0);

@@ -164,7 +164,7 @@ public class FilePrepareServiceImpl implements FilePrepareService {
 
     private boolean hasLocalFile(List<FileSourceDTO> fileSourceList) {
         for (FileSourceDTO fileSourceDTO : fileSourceList) {
-            if (fileSourceDTO.isLocalUpload()) {
+            if (fileSourceDTO.isLocalUploadFileSource()) {
                 return true;
             }
         }

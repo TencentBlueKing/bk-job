@@ -83,6 +83,7 @@ import com.tencent.bk.job.execute.engine.listener.event.TaskExecuteMQEventDispat
 import com.tencent.bk.job.execute.engine.model.TaskVariableDTO;
 import com.tencent.bk.job.common.service.quota.ResourceQuotaCheckResultEnum;
 import com.tencent.bk.job.execute.engine.quota.limit.RunningJobResourceQuotaManager;
+import com.tencent.bk.job.execute.engine.util.JobSrcFileUtils;
 import com.tencent.bk.job.execute.engine.util.TimeoutUtils;
 import com.tencent.bk.job.execute.model.AccountDTO;
 import com.tencent.bk.job.execute.model.AgentCustomPasswordDTO;
@@ -1234,7 +1235,7 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
             operator, appResourceScope, ownFileSourceIdToName);
     }
 
-    private void checkStepInstanceExecuteTargetNonEmpty(StepInstanceDTO stepInstance) {
+    private void checkStepInstanceTargetsAndSources(StepInstanceDTO stepInstance) {
         if (!stepInstance.isStepContainsExecuteObject()) {
             return;
         }
@@ -1257,6 +1258,8 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
                         throw new FailedPreconditionException(ErrorCode.STEP_SOURCE_EXECUTE_OBJECT_EMPTY,
                             new String[]{stepInstance.getName()});
                     }
+                } else if (TaskFileTypeEnum.LOCAL.getType() == fileSource.getFileType()) {
+                    JobSrcFileUtils.validateLocalFiles(fileSource.getFiles());
                 }
             }
         }
@@ -1264,7 +1267,7 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
 
     private void checkStepInstance(TaskInstanceDTO taskInstance, List<StepInstanceDTO> stepInstanceList) {
         // 检查步骤引用的执行对象不为空
-        stepInstanceList.forEach(this::checkStepInstanceExecuteTargetNonEmpty);
+        stepInstanceList.forEach(this::checkStepInstanceTargetsAndSources);
         // 检查步骤的GSE原子任务上限
         checkStepInstanceAtomicTasksLimit(taskInstance, stepInstanceList);
     }

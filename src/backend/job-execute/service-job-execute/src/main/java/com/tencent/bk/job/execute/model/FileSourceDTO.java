@@ -188,8 +188,8 @@ public class FileSourceDTO implements Cloneable {
     }
 
     @JsonIgnore
-    private boolean isLocalUploadFileSource() {
-        return localUpload || fileType == TaskFileTypeEnum.LOCAL.getType();
+    public boolean isLocalUploadFileSource() {
+        return localUpload || (fileType != null && fileType == TaskFileTypeEnum.LOCAL.getType());
     }
 
     @JsonIgnore
