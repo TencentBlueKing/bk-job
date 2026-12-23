@@ -84,12 +84,12 @@ public interface TaskScriptStepDAO {
     boolean deleteScriptStepById(long stepId);
 
     /**
-     * 根据模版 ID 列表批量获取脚本信息列表
+     * 根据模板或执行方案 ID 批量获取引用脚本信息
      *
-     * @param templateIdList 模版 ID 列表
-     * @return 模版对应的脚本信息列表
+     * @param parentIds 模板或执行方案 ID 列表
+     * @return 对应的脚本信息列表
      */
-    List<TaskScriptStepDTO> batchListScriptStepIdByParentIds(List<Long> templateIdList);
+    List<TaskScriptStepDTO> batchListScriptStepIdByParentIds(List<Long> parentIds);
 
     /**
      * 更新脚本步骤引用的脚本版本ID

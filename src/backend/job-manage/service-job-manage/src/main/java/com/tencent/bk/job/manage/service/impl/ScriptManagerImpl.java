@@ -40,6 +40,7 @@ import com.tencent.bk.job.common.mysql.JobTransactional;
 import com.tencent.bk.job.common.util.JobUUID;
 import com.tencent.bk.job.manage.api.common.constants.JobResourceStatusEnum;
 import com.tencent.bk.job.manage.api.common.constants.script.ScriptTypeEnum;
+import com.tencent.bk.job.manage.api.common.constants.task.TaskScriptSourceEnum;
 import com.tencent.bk.job.manage.auth.TemplateAuthService;
 import com.tencent.bk.job.manage.dao.ScriptCitedTaskTemplateDAO;
 import com.tencent.bk.job.manage.dao.ScriptDAO;
@@ -57,6 +58,7 @@ import com.tencent.bk.job.manage.model.dto.TagDTO;
 import com.tencent.bk.job.manage.model.dto.TemplateStepIDDTO;
 import com.tencent.bk.job.manage.model.dto.script.ScriptCitedTaskPlanDTO;
 import com.tencent.bk.job.manage.model.dto.script.ScriptCitedTaskTemplateDTO;
+import com.tencent.bk.job.manage.model.dto.task.TaskScriptStepDTO;
 import com.tencent.bk.job.manage.model.dto.task.TaskTemplateInfoDTO;
 import com.tencent.bk.job.manage.model.query.ScriptQuery;
 import com.tencent.bk.job.manage.model.web.vo.TagCountVO;
@@ -99,6 +101,7 @@ public class ScriptManagerImpl implements ScriptManager {
     private final ScriptCitedTaskTemplateDAO scriptCitedTaskTemplateDAO;
     private final ScriptRelateJobTemplateDAO scriptRelateJobTemplateDAO;
     private final TaskScriptStepDAO taskScriptStepDAO;
+    private final TaskScriptStepDAO planScriptStepDAO;
     private final TaskTemplateDAO taskTemplateDAO;
     private final TemplateScriptStatusUpdateService templateScriptStatusUpdateService;
     private final TemplateAuthService templateAuthService;
@@ -119,6 +122,7 @@ public class ScriptManagerImpl implements ScriptManager {
         ScriptCitedTaskTemplateDAO scriptCitedTaskTemplateDAO,
         ScriptRelateJobTemplateDAO scriptRelateJobTemplateDAO,
         @Qualifier("TaskTemplateScriptStepDAOImpl") TaskScriptStepDAO taskScriptStepDAO,
+        @Qualifier("TaskPlanScriptStepDAOImpl") TaskScriptStepDAO planScriptStepDAO,
         TaskTemplateDAO taskTemplateDAO,
         TemplateScriptStatusUpdateService templateScriptStatusUpdateService,
         TemplateAuthService templateAuthService,
@@ -129,10 +133,40 @@ public class ScriptManagerImpl implements ScriptManager {
         this.scriptCitedTaskTemplateDAO = scriptCitedTaskTemplateDAO;
         this.scriptRelateJobTemplateDAO = scriptRelateJobTemplateDAO;
         this.taskScriptStepDAO = taskScriptStepDAO;
+        this.planScriptStepDAO = planScriptStepDAO;
         this.taskTemplateDAO = taskTemplateDAO;
         this.templateScriptStatusUpdateService = templateScriptStatusUpdateService;
         this.templateAuthService = templateAuthService;
         this.i18nService = i18nService;
+    }
+
+    @Override
+    public Map<TaskScriptSourceEnum, Set<String>> listReferencedScriptIds(List<Long> templateIds, List<Long> planIds) {
+        List<TaskScriptStepDTO> steps = new ArrayList<>();
+        if (CollectionUtils.isNotEmpty(templateIds)) {
+            steps.addAll(taskScriptStepDAO.batchListScriptStepIdByParentIds(templateIds));
+        }
+        // 模板变更后，未同步的执行方案可能仍引用不同的脚本。
+        if (CollectionUtils.isNotEmpty(planIds)) {
+            steps.addAll(planScriptStepDAO.batchListScriptStepIdByParentIds(planIds));
+        }
+
+        return steps.stream().collect(Collectors.groupingBy(TaskScriptStepDTO::getScriptSource,
+            Collectors.mapping(TaskScriptStepDTO::getScriptId, Collectors.toSet())));
+    }
+
+    @Override
+    public int countPublicScriptsByIds(String tenantId, Set<String> scriptIds) {
+        // ScriptQuery 会忽略空的查询条件，避免缺少租户或 ID 时扩大查询范围。
+        if (StringUtils.isBlank(tenantId) || CollectionUtils.isEmpty(scriptIds)) {
+            return 0;
+        }
+        ScriptQuery query = new ScriptQuery();
+        query.setAppId(PUBLIC_APP_ID);
+        query.setPublicScript(true);
+        query.setTenantId(tenantId);
+        query.setIds(new ArrayList<>(scriptIds));
+        return scriptDAO.listScripts(query).size();
     }
 
     @Override
