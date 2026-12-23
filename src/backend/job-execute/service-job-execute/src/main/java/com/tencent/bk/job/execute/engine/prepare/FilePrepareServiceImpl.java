@@ -34,7 +34,6 @@ import com.tencent.bk.job.execute.model.FileSourceDTO;
 import com.tencent.bk.job.execute.model.StepInstanceDTO;
 import com.tencent.bk.job.execute.service.StepInstanceService;
 import com.tencent.bk.job.execute.service.TaskInstanceService;
-import com.tencent.bk.job.manage.api.common.constants.task.TaskFileTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -165,7 +164,7 @@ public class FilePrepareServiceImpl implements FilePrepareService {
 
     private boolean hasLocalFile(List<FileSourceDTO> fileSourceList) {
         for (FileSourceDTO fileSourceDTO : fileSourceList) {
-            if (fileSourceDTO.isLocalUpload() || fileSourceDTO.getFileType() == TaskFileTypeEnum.LOCAL.getType()) {
+            if (fileSourceDTO.isLocalUploadFileSource()) {
                 return true;
             }
         }

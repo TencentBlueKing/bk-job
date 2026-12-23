@@ -40,7 +40,6 @@ import com.tencent.bk.job.execute.service.LocalFileDistributeSourceHostProvision
 import com.tencent.bk.job.execute.service.LogService;
 import com.tencent.bk.job.execute.service.StepInstanceService;
 import com.tencent.bk.job.execute.service.TaskInstanceService;
-import com.tencent.bk.job.manage.api.common.constants.task.TaskFileTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.tools.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -113,7 +112,7 @@ public class LocalFilePrepareService {
         )) {
             NFSLocalFilePrepareTask task = new NFSLocalFilePrepareTask(false);
             for (FileSourceDTO source : fileSourceList) {
-                if (source.getFileType() == TaskFileTypeEnum.LOCAL.getType()
+                if (source.isLocalUploadFileSource()
                     && !JobSrcFileUtils.areLocalFilesInUploadDir(
                         fileDistributeConfig.getJobDistributeRootPath(), source.getFiles())) {
                     log.warn("[{}] Invalid or unavailable local source file", stepInstance.getUniqueKey());
@@ -144,7 +143,7 @@ public class LocalFilePrepareService {
 
     private void fillLocalFileSourceHost(List<FileSourceDTO> fileSourceList, StepInstanceBaseDTO stepInstance) {
         fileSourceList.forEach(fileSourceDTO -> {
-            if (fileSourceDTO.getFileType() == TaskFileTypeEnum.LOCAL.getType() || fileSourceDTO.isLocalUpload()) {
+            if (fileSourceDTO.isLocalUploadFileSource()) {
                 HostDTO localHost = localFileDistributeSourceHostProvisioner.getLocalFileDistributeSourceHost().clone();
                 if (StringUtils.isBlank(localHost.getAgentId())) {
                     // 如果AgentId为空，那么该环境是GSE 2.0管控1.0 Agent，那么源Agent也必须要设置agentId={云区域:ip}

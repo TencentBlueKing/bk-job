@@ -71,6 +71,42 @@ class LocalFilePrepareServiceTest {
     private FilePrepareServiceImpl filePrepareService;
 
     @Test
+    void skipPreparationForLegacyServerSourceWithoutFileType() {
+        FileSourceDTO server = new FileSourceDTO();
+        server.setLocalUpload(false);
+        StepInstanceDTO step = new StepInstanceDTO();
+        step.setFileSourceList(List.of(server));
+
+        assertThat(filePrepareService.needToPrepareSourceFilesForGseTask(step)).isFalse();
+    }
+
+    @Test
+    void prepareLocalFileAlongsideLegacyServerSource(@TempDir Path root) throws IOException {
+        Path uploadDir = Files.createDirectory(root.resolve("localupload"));
+        Files.createFile(uploadDir.resolve("file.txt"));
+        when(fileDistributeConfig.getJobDistributeRootPath()).thenReturn(root.toString());
+        when(localFileConfig.getStorageBackend()).thenReturn(JobConstants.FILE_STORAGE_BACKEND_LOCAL);
+        when(hostProvisioner.getLocalFileDistributeSourceHost()).thenReturn(new HostDTO(1L));
+        FileSourceDTO server = new FileSourceDTO();
+        server.setLocalUpload(false);
+        FileSourceDTO local = new FileSourceDTO();
+        local.setFileType(TaskFileTypeEnum.LOCAL.getType());
+        local.setFiles(List.of(new FileDetailDTO("file.txt")));
+        StepInstanceDTO step = new StepInstanceDTO();
+        step.setId(1L);
+        step.setSupportExecuteObject(true);
+        step.setFileSourceList(List.of(server, local));
+
+        assertThat(filePrepareService.needToPrepareSourceFilesForGseTask(step)).isTrue();
+        localFilePrepareService.prepareLocalFilesAsync(step, step.getFileSourceList(), resultHandler);
+
+        assertThat(server.getServers()).isNull();
+        assertThat(local.getServers()).isNotNull();
+        verify(resultHandler).onSuccess(any());
+        verify(resultHandler, never()).onFailed(any());
+    }
+
+    @Test
     void rejectUnavailableLocalSourceEvenWithoutLocalUploadFlag(@TempDir Path root) throws IOException {
         Files.createDirectory(root.resolve("localupload"));
         when(fileDistributeConfig.getJobDistributeRootPath()).thenReturn(root.toString());
