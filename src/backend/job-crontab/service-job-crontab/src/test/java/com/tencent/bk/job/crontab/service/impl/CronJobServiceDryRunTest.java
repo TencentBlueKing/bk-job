@@ -31,6 +31,7 @@ import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
 import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.model.User;
 import com.tencent.bk.job.common.model.dto.AppResourceScope;
+import com.tencent.bk.job.common.model.dto.notify.CustomNotifyDTO;
 import com.tencent.bk.job.crontab.auth.CronAuthService;
 import com.tencent.bk.job.crontab.dao.CronJobDAO;
 import com.tencent.bk.job.crontab.model.dto.CronJobInfoDTO;
@@ -44,6 +45,7 @@ import com.tencent.bk.job.crontab.service.TaskPlanService;
 import com.tencent.bk.job.crontab.timer.AbstractQuartzTaskHandler;
 import com.tencent.bk.job.manage.api.inner.ServiceTenantResource;
 import com.tencent.bk.job.manage.model.inner.ServiceTaskPlanDTO;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,7 @@ import org.mockito.quality.Strictness;
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -209,7 +212,31 @@ class CronJobServiceDryRunTest {
         assertThatThrownBy(() -> service.getCronJobInfoById(operator, APP_ID + 1, CRON_JOB_ID))
             .isInstanceOf(NotFoundException.class);
         verify(cronJobDAO).getCronJobById(APP_ID + 1, CRON_JOB_ID);
-        verifyNoInteractions(customNotifyPolicyService);
+        verifyNoInteractions(cronAuthService, customNotifyPolicyService);
+    }
+
+    @Test
+    @DisplayName("详情查询：本业务任务无管理权限时保留权限申请信息")
+    void getCronJobInfo_authDenied() {
+        assertManagePermissionDenied(() -> service.getCronJobInfoById(operator, APP_ID, CRON_JOB_ID));
+    }
+
+    @Test
+    @DisplayName("更新：本业务任务无管理权限时不写入")
+    void updateCronJob_authDenied() {
+        assertManagePermissionDenied(() -> service.updateCronJobInfo(operator, buildCronJobInfo(CRON_JOB_ID)));
+    }
+
+    @Test
+    @DisplayName("预检更新：本业务任务无管理权限时不回填审批信息")
+    void dryRunUpdate_authDenied() {
+        assertManagePermissionDenied(() -> service.dryRunUpdateCronJobInfo(operator, buildCronJobInfo(CRON_JOB_ID)));
+    }
+
+    @Test
+    @DisplayName("删除：本业务任务无管理权限时不删除")
+    void deleteCronJob_authDenied() {
+        assertManagePermissionDenied(() -> service.deleteCronJobInfo(operator, APP_ID, CRON_JOB_ID));
     }
 
     @Test
@@ -223,7 +250,35 @@ class CronJobServiceDryRunTest {
             .isInstanceOf(NotFoundException.class);
         verify(cronJobDAO).getCronJobById(APP_ID + 1, CRON_JOB_ID);
         verify(cronJobDAO, never()).updateCronJobById(any());
-        verifyNoInteractions(customNotifyPolicyService, executeTaskService, crontabMQEventDispatcher);
+        verifyNoInteractions(cronAuthService, customNotifyPolicyService, executeTaskService, crontabMQEventDispatcher);
+    }
+
+    @Test
+    @DisplayName("删除：本业务任务鉴权通过后清理自定义通知配置")
+    void deleteCronJob_clearsPolicy() {
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+        when(customNotifyPolicyService.getCronJobCustomNotifyPolicyById(APP_ID, CRON_JOB_ID))
+            .thenReturn(new CustomNotifyDTO());
+        when(cronJobDAO.deleteCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(true);
+
+        assertThat(service.deleteCronJobInfo(operator, APP_ID, CRON_JOB_ID)).isTrue();
+
+        verify(cronJobDAO).getCronJobById(APP_ID, CRON_JOB_ID);
+        verify(cronAuthService).authManageCron(eq(operator), any(AppResourceScope.class), eq(CRON_JOB_ID), any());
+        verify(customNotifyPolicyService).getCronJobCustomNotifyPolicyById(APP_ID, CRON_JOB_ID);
+        verify(customNotifyPolicyService).deleteCronJobCustomNotifyPolicy(APP_ID, CRON_JOB_ID);
+    }
+
+    @Test
+    @DisplayName("删除：其他业务的任务不鉴权、不删除")
+    void deleteCronJob_rejectsOtherApp() {
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+
+        assertThatThrownBy(() -> service.deleteCronJobInfo(operator, APP_ID + 1, CRON_JOB_ID))
+            .isInstanceOf(NotFoundException.class);
+        verify(cronJobDAO).getCronJobById(APP_ID + 1, CRON_JOB_ID);
+        verify(cronJobDAO, never()).deleteCronJobById(anyLong(), anyLong());
+        verifyNoInteractions(cronAuthService, customNotifyPolicyService, crontabMQEventDispatcher);
     }
 
     @Test
@@ -234,15 +289,13 @@ class CronJobServiceDryRunTest {
         CronJobInfoDTO result = service.dryRunUpdateCronJobInfo(operator, buildCronJobInfo(CRON_JOB_ID));
 
         verify(cronJobDAO, never()).updateCronJobById(any());
-        verify(customNotifyPolicyService, never())
-            .createOrUpdateCronJobCustomNotifyPolicy(anyLong(), any(CronJobInfoDTO.class));
-        verifyNoInteractions(crontabMQEventDispatcher);
+        verifyNoInteractions(customNotifyPolicyService, crontabMQEventDispatcher);
         assertThat(result).isNotNull();
     }
 
     @Test
     @DisplayName("预检更新：本次没传的执行方案与变量取值按原值补齐，单据上不能打出 null")
-    void dryRunUpdate_fillsUnchangedFieldsForApproval() {
+    void dryRunUpdate_fillsApprovalData() {
         CronJobInfoDTO originCron = buildCronJobInfo(CRON_JOB_ID);
         originCron.setVariableValue(Collections.singletonList(buildVariable("version", "v1.2.3")));
         when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(originCron);
@@ -293,22 +346,41 @@ class CronJobServiceDryRunTest {
     }
 
     @Test
-    @DisplayName("预检启停：管理权限不通过时抛权限异常")
-    void dryRunChangeStatus_authFailStillThrows() {
-        when(cronAuthService.authManageCron(any(User.class), any(AppResourceScope.class), anyLong(), any()))
-            .thenReturn(AuthResult.fail(operator));
+    @DisplayName("启停：本业务任务无管理权限时不变更状态")
+    void changeStatus_authDenied() {
+        assertManagePermissionDenied(() -> service.changeCronJobEnableStatus(operator, APP_ID, CRON_JOB_ID, true));
+    }
 
-        assertThatThrownBy(() -> service.dryRunChangeCronJobEnableStatus(operator, APP_ID, CRON_JOB_ID, true))
-            .isInstanceOf(PermissionDeniedException.class);
+    @Test
+    @DisplayName("预检启停：管理权限不通过时抛权限异常")
+    void dryRunStatus_authDenied() {
+        assertManagePermissionDenied(
+            () -> service.dryRunChangeCronJobEnableStatus(operator, APP_ID, CRON_JOB_ID, true));
     }
 
     @Test
     @DisplayName("预检启停：定时任务不存在时照常失败")
-    void dryRunChangeStatus_cronNotExistStillThrows() {
+    void dryRunStatus_jobNotFound() {
         when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(null);
 
         assertThatThrownBy(() -> service.dryRunChangeCronJobEnableStatus(operator, APP_ID, CRON_JOB_ID, true))
             .isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(cronAuthService, executeTaskService);
+    }
+
+    private void assertManagePermissionDenied(ThrowingCallable operation) {
+        when(cronJobDAO.getCronJobById(APP_ID, CRON_JOB_ID)).thenReturn(buildCronJobInfo(CRON_JOB_ID));
+        AuthResult denied = AuthResult.fail(operator);
+        when(cronAuthService.authManageCron(eq(operator), any(AppResourceScope.class), eq(CRON_JOB_ID), any()))
+            .thenReturn(denied);
+
+        assertThatExceptionOfType(PermissionDeniedException.class).isThrownBy(operation)
+            .satisfies(ex -> assertThat(ex.getAuthResult()).isSameAs(denied));
+
+        verify(cronJobDAO).getCronJobById(APP_ID, CRON_JOB_ID);
+        verify(cronJobDAO, never()).updateCronJobById(any());
+        verify(cronJobDAO, never()).deleteCronJobById(anyLong(), anyLong());
+        verifyNoInteractions(customNotifyPolicyService, executeTaskService, crontabMQEventDispatcher);
     }
 
     private CronJobVariableDTO buildVariable(String name, String value) {
