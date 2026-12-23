@@ -70,9 +70,7 @@ spec:
           env:
             {{- include "job.common.env" . | nindent 12 }}
             {{- include "job.kms.env" (dict "context" . "names" (list "mariadb" "rabbitmq" "redis" "common" "execute")) | nindent 12 }}
-            {{- if .Values.executeConfig.extraEnv }}
-            {{- include "job.service.extra.env" .Values.executeConfig.extraEnv | nindent 12 }}
-            {{- end }}
+            {{- include "job.service.extra.env" (dict "context" . "extraEnv" .Values.executeConfig.extraEnv) | nindent 12 }}
             - name: BK_JOB_APP_NAME
               value: "job-execute"
             - name: BK_JOB_JVM_OPTION

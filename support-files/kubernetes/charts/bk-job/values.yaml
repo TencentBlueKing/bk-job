@@ -910,6 +910,8 @@ job:
   profile: prod,kubernetes
   # 作业平台版本(ce,ee)，默认社区版(ce)
   edition: ce
+  # Java 服务的 glibc 内存分配区数量上限，可在各模块的 extraEnv 中通过 MALLOC_ARENA_MAX 覆盖
+  mallocArenaMax: 8
   # 调用外部系统时的 HTTPS 证书校验配置，所有系统的开关集中在此处配置
   http:
     ssl:
@@ -1589,10 +1591,10 @@ executeConfig:
 #          12-67: 5000
 #        # 超出轮询间隔表中配置的轮询次数后使用的统一间隔（单位：毫秒）
 #        finalInterval: 10000
+  # 仅覆盖 job-execute 的内存分配区数量上限，其他 Java 服务仍使用 job.mallocArenaMax
   # extraEnv:
-  #   # 设置容器使用的 linux arena 内存分配区数量（资源充足的情况下，建议设置 MALLOC_ARENA_MAX=容器使用的 CPU 核数（resources.limits.cpu) * 8
   #   - name: MALLOC_ARENA_MAX
-  #     value: 8
+  #     value: "16"
   # 最大执行目标数量限制
   limit:
     fileTask:

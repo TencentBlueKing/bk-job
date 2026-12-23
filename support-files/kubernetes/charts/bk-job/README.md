@@ -159,6 +159,21 @@ bitnami/rabbitmq
 | `bkLogConfig.file.accessLog.dataId`     | job-gateway网关access日志采集到的dataId  | ``       |
 | `bkLogConfig.std.dataId`                | 容器标准输出日志采集到的dataId             | ``       |
 
+### Java 服务内存分配配置
+
+| 参数                 | 描述                                                       | 默认值 |
+| -------------------- | ---------------------------------------------------------- | ------ |
+| `job.mallocArenaMax` | Java 服务的 glibc 内存分配区数量上限（`MALLOC_ARENA_MAX`） | `8`    |
+
+各服务默认使用 `job.mallocArenaMax`。如需单独调整某个服务，在对应模块的 `extraEnv` 中设置同名环境变量。例如，仅将 Job-Execute 的上限调整为 16：
+
+```yaml
+executeConfig:
+    extraEnv:
+        - name: MALLOC_ARENA_MAX
+          value: "16"
+```
+
 ### 微服务网关Job-Gateway配置
 |参数|描述|默认值 |
 |---|---|---|

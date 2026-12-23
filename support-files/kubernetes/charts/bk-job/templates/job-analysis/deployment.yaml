@@ -71,6 +71,7 @@ spec:
           env:
             {{- include "job.common.env" . | nindent 12 }}
             {{- include "job.kms.env" (dict "context" . "names" (list "mariadb" "rabbitmq" "redis" "common" "analysis")) | nindent 12 }}
+            {{- include "job.service.extra.env" (dict "context" . "extraEnv" .Values.analysisConfig.extraEnv) | nindent 12 }}
             - name: BK_JOB_APP_NAME
               value: "job-analysis"
             - name: BK_JOB_JVM_OPTION
