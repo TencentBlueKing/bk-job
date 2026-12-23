@@ -1212,17 +1212,13 @@ Return JVM Timezone Env
 Return environment variables for a given micro service
 */}}
 {{- define "job.service.extra.env" -}}
-{{- $mallocArenaMax := .context.Values.job.mallocArenaMax -}}
-{{- range .extraEnv }}
-{{- if eq .name "MALLOC_ARENA_MAX" }}
-{{- $mallocArenaMax = .value }}
-{{- else }}
+{{- $extraEnv := . -}}
+{{- if $extraEnv -}}
+{{- range $extraEnv }}
 - name: {{ .name }}
   value: {{ .value | quote }}
-{{- end }}
-{{- end }}
-- name: MALLOC_ARENA_MAX
-  value: {{ $mallocArenaMax | quote }}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/*

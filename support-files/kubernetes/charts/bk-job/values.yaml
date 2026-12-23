@@ -910,8 +910,6 @@ job:
   profile: prod,kubernetes
   # 作业平台版本(ce,ee)，默认社区版(ce)
   edition: ce
-  # Java 服务的 glibc 内存分配区数量上限，可在各模块的 extraEnv 中通过 MALLOC_ARENA_MAX 覆盖
-  mallocArenaMax: 8
   # 调用外部系统时的 HTTPS 证书校验配置，所有系统的开关集中在此处配置
   http:
     ssl:
