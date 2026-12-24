@@ -155,14 +155,20 @@ public class CronJobServiceImpl implements CronJobService {
     }
 
     @Override
-    public CronJobInfoDTO getCronJobInfoById(Long cronJobId) {
-        return cronJobDAO.getCronJobById(cronJobId);
+    public CronJobInfoDTO getIntegralCronJobInfoById(Long appId, Long cronJobId) {
+        CronJobInfoDTO cronJobInfo = getCronJobInfoOrThrow(appId, cronJobId);
+        fillCronJobInfoWithCustomNotifyPolicy(cronJobId, cronJobInfo);
+        return cronJobInfo;
     }
 
-    @Override
-    public CronJobInfoDTO getIntegralCronJobInfoById(Long cronJobId) {
-        CronJobInfoDTO cronJobInfo = getCronJobInfoById(cronJobId);
-        fillCronJobInfoWithCustomNotifyPolicy(cronJobId, cronJobInfo);
+    /**
+     * 查询当前业务下的定时任务，不存在报不存在异常
+     */
+    private CronJobInfoDTO getCronJobInfoOrThrow(Long appId, Long cronJobId) {
+        CronJobInfoDTO cronJobInfo = getCronJobInfoById(appId, cronJobId);
+        if (cronJobInfo == null) {
+            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
+        }
         return cronJobInfo;
     }
 
@@ -192,10 +198,16 @@ public class CronJobServiceImpl implements CronJobService {
         content = EventContentConstants.VIEW_CRON_JOB
     )
     public CronJobInfoDTO getCronJobInfoById(User user, Long appId, Long cronJobId) {
-        CronJobInfoDTO cronJob = getIntegralCronJobInfoById(cronJobId);
-        if (cronJob == null) {
-            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
-        }
+        CronJobInfoDTO cronJob = getCronJobWithManageAuth(user, appId, cronJobId);
+        fillCronJobInfoWithCustomNotifyPolicy(cronJobId, cronJob);
+        return cronJob;
+    }
+
+    /**
+     * 先确认业务归属，再判断权限
+     */
+    private CronJobInfoDTO getCronJobWithManageAuth(User user, Long appId, Long cronJobId) {
+        CronJobInfoDTO cronJob = getCronJobInfoOrThrow(appId, cronJobId);
         cronAuthService.authManageCron(user,
             new AppResourceScope(appId), cronJobId, null).denyIfNoPermission();
         return cronJob;
@@ -261,7 +273,7 @@ public class CronJobServiceImpl implements CronJobService {
 
         cronAuthService.registerCron(user, id, cronJobInfo.getName());
 
-        return getIntegralCronJobInfoById(id);
+        return getIntegralCronJobInfoById(cronJobInfo.getAppId(), id);
     }
 
     private void saveCustomNotifyPolicyIfNeeded(Long id, CronJobInfoDTO cronJobInfo) {
@@ -299,14 +311,8 @@ public class CronJobServiceImpl implements CronJobService {
     }
 
     private CronJobInfoDTO doUpdateCronJobInfo(User user, CronJobInfoDTO cronJobInfo, boolean dryRun) {
+        CronJobInfoDTO originCron = getCronJobWithManageAuth(user, cronJobInfo.getAppId(), cronJobInfo.getId());
         checkCronJobExists(cronJobInfo);
-        cronAuthService.authManageCron(user,
-            new AppResourceScope(cronJobInfo.getAppId()), cronJobInfo.getId(), null).denyIfNoPermission();
-
-        CronJobInfoDTO originCron = getIntegralCronJobInfoById(cronJobInfo.getId());
-        if (originCron == null) {
-            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
-        }
 
         checkCronJobPlanOrScript(cronJobInfo);
         processCronJobVariableValueMask(cronJobInfo);
@@ -345,7 +351,7 @@ public class CronJobServiceImpl implements CronJobService {
         // 保存自定义定时任务级别通知策略
         saveCustomNotifyPolicyIfNeeded(cronJobInfo.getId(), cronJobInfo);
 
-        CronJobInfoDTO updateCron = getIntegralCronJobInfoById(cronJobInfo.getId());
+        CronJobInfoDTO updateCron = getIntegralCronJobInfoById(cronJobInfo.getAppId(), cronJobInfo.getId());
 
         // 审计
         ActionAuditContext.current()
@@ -510,13 +516,7 @@ public class CronJobServiceImpl implements CronJobService {
         content = EventContentConstants.DELETE_CRON_JOB
     )
     public Boolean deleteCronJobInfo(User user, Long appId, Long cronJobId) {
-        cronAuthService.authManageCron(user,
-            new AppResourceScope(appId), cronJobId, null).denyIfNoPermission();
-
-        CronJobInfoDTO cron = getIntegralCronJobInfoById(cronJobId);
-        if (cron == null) {
-            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
-        }
+        CronJobInfoDTO cron = getCronJobInfoById(user, appId, cronJobId);
 
         // 审计
         ActionAuditContext.current().setInstanceName(cron.getName());
@@ -563,13 +563,7 @@ public class CronJobServiceImpl implements CronJobService {
                                                 Long cronJobId,
                                                 Boolean enable,
                                                 boolean dryRun) {
-        cronAuthService.authManageCron(user,
-            new AppResourceScope(appId), cronJobId, null).denyIfNoPermission();
-
-        CronJobInfoDTO originCronJobInfo = getCronJobInfoById(appId, cronJobId);
-        if (originCronJobInfo == null) {
-            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
-        }
+        CronJobInfoDTO originCronJobInfo = getCronJobWithManageAuth(user, appId, cronJobId);
 
         if (!dryRun) {
             // 审计

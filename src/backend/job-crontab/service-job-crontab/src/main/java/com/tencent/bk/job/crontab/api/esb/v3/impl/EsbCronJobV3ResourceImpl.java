@@ -35,22 +35,18 @@ import com.tencent.bk.job.common.esb.model.job.v3.EsbGlobalVarV3DTO;
 import com.tencent.bk.job.common.esb.model.job.v3.EsbPageDataV3;
 import com.tencent.bk.job.common.exception.InternalException;
 import com.tencent.bk.job.common.exception.InvalidParamException;
-import com.tencent.bk.job.common.exception.NotFoundException;
 import com.tencent.bk.job.common.iam.constant.ActionId;
 import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
-import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.metrics.CommonMetricNames;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
 import com.tencent.bk.job.common.model.InternalResponse;
 import com.tencent.bk.job.common.model.PageData;
-import com.tencent.bk.job.common.model.dto.AppResourceScope;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
 import com.tencent.bk.job.common.service.CommonAppService;
 import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.common.util.date.DateUtils;
 import com.tencent.bk.job.crontab.api.common.CronCheckUtil;
 import com.tencent.bk.job.crontab.api.esb.v3.EsbCronJobV3Resource;
-import com.tencent.bk.job.crontab.auth.CronAuthService;
 import com.tencent.bk.job.crontab.common.constants.CronStatusEnum;
 import com.tencent.bk.job.crontab.exception.TaskExecuteAuthFailedException;
 import com.tencent.bk.job.crontab.model.dto.CronJobInfoDTO;
@@ -84,19 +80,16 @@ import java.util.stream.Collectors;
 public class EsbCronJobV3ResourceImpl implements EsbCronJobV3Resource {
 
     private final CronJobService cronJobService;
-    private final CronAuthService cronAuthService;
     private final ServiceTaskPlanResource taskPlanResource;
     private final AppScopeMappingService appScopeMappingService;
     private final CommonAppService commonAppService;
 
     @Autowired
     public EsbCronJobV3ResourceImpl(CronJobService cronJobService,
-                                    CronAuthService cronAuthService,
                                     ServiceTaskPlanResource taskPlanResource,
                                     AppScopeMappingService appScopeMappingService,
                                     CommonAppService commonAppService) {
         this.cronJobService = cronJobService;
-        this.cronAuthService = cronAuthService;
         this.taskPlanResource = taskPlanResource;
         this.appScopeMappingService = appScopeMappingService;
         this.commonAppService = commonAppService;
@@ -226,15 +219,6 @@ public class EsbCronJobV3ResourceImpl implements EsbCronJobV3Resource {
                                                       @AuditRequestBody EsbUpdateCronStatusV3Request request) {
         Long appId = request.getAppId();
         request.validate();
-        AuthResult authResult = cronAuthService.authManageCron(
-            JobContextUtil.getUser(),
-            new AppResourceScope(request.getScopeType(), request.getScopeId(), request.getAppId()),
-            request.getId(),
-            null
-        );
-        if (!authResult.isPass()) {
-            throw new PermissionDeniedException(authResult);
-        }
 
         Boolean updateResult;
         try {
@@ -352,7 +336,7 @@ public class EsbCronJobV3ResourceImpl implements EsbCronJobV3Resource {
         }
         if (result.getId() > 0) {
             esbCronInfoV3DTO =
-                CronJobInfoDTO.toEsbCronInfoV3Response(cronJobService.getCronJobInfoById(result.getId()));
+                CronJobInfoDTO.toEsbCronInfoV3Response(cronJobService.getCronJobInfoById(appId, result.getId()));
             return EsbResp.buildSuccessResp(esbCronInfoV3DTO);
         } else {
             throw new InternalException(ErrorCode.UPDATE_CRON_JOB_FAILED);
@@ -386,18 +370,8 @@ public class EsbCronJobV3ResourceImpl implements EsbCronJobV3Resource {
         if (!request.validate()) {
             throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
         }
-        AuthResult authResult = cronAuthService.authManageCron(
-            JobContextUtil.getUser(),
-            new AppResourceScope(request.getScopeType(), request.getScopeId(), request.getAppId()),
-            request.getId(),
-            null
-        );
-        authResult.denyIfNoPermission();
-
-        CronJobInfoDTO cronJobInfo = cronJobService.getCronJobInfoById(request.getAppId(), request.getId());
-        if (cronJobInfo == null) {
-            throw new NotFoundException(ErrorCode.CRON_JOB_NOT_EXIST);
-        }
+        CronJobInfoDTO cronJobInfo = cronJobService.getCronJobInfoById(
+            JobContextUtil.getUser(), request.getAppId(), request.getId());
         return EsbResp.buildSuccessResp(CronJobInfoDTO.toEsbCronInfoV3(cronJobInfo));
     }
 }

@@ -79,7 +79,7 @@ public class CrontabEventListener extends AbstractMqConsumeListener<CrontabEvent
         try {
             switch (action) {
                 case ADD_CRON:
-                    CronJobInfoDTO cronJobInfoDTO = cronJobService.getCronJobInfoById(cronJobId);
+                    CronJobInfoDTO cronJobInfoDTO = cronJobService.getCronJobInfoById(appId, cronJobId);
                     refreshCronJobInQuartz(cronJobInfoDTO);
                     break;
                 case DELETE_CRON:

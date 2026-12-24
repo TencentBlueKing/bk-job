@@ -248,14 +248,6 @@ public class CronJobDAOImpl implements CronJobDAO {
     }
 
     @Override
-    public CronJobInfoDTO getCronJobById(long cronJobId) {
-        List<Condition> conditions = new ArrayList<>();
-        conditions.add(TABLE.ID.equal(ULong.valueOf(cronJobId)));
-        conditions.add(TABLE.IS_DELETED.equal(UByte.valueOf(0)));
-        return getCronJobByConditions(conditions);
-    }
-
-    @Override
     public List<CronJobInfoDTO> listCronJobByIds(List<Long> cronJobIdList) {
         List<Condition> conditions = new ArrayList<>();
         conditions.add(TABLE.ID.in(cronJobIdList.stream().map(ULong::valueOf).collect(Collectors.toList())));

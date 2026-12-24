@@ -34,7 +34,6 @@ import com.tencent.bk.job.common.exception.InternalException;
 import com.tencent.bk.job.common.exception.InvalidParamException;
 import com.tencent.bk.job.common.iam.constant.ActionId;
 import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
-import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.metrics.CommonMetricNames;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
 import com.tencent.bk.job.common.model.PageData;
@@ -42,7 +41,6 @@ import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.common.util.date.DateUtils;
 import com.tencent.bk.job.crontab.api.common.CronCheckUtil;
 import com.tencent.bk.job.crontab.api.esb.EsbCronJobResource;
-import com.tencent.bk.job.crontab.auth.CronAuthService;
 import com.tencent.bk.job.crontab.exception.TaskExecuteAuthFailedException;
 import com.tencent.bk.job.crontab.model.dto.CronJobInfoDTO;
 import com.tencent.bk.job.crontab.model.esb.request.EsbGetCronListRequest;
@@ -70,13 +68,10 @@ import java.util.stream.Collectors;
 public class EsbCronJobResourceImpl implements EsbCronJobResource {
 
     private final CronJobService cronJobService;
-    private final CronAuthService cronAuthService;
 
     @Autowired
-    public EsbCronJobResourceImpl(CronJobService cronJobService,
-                                  CronAuthService cronAuthService) {
+    public EsbCronJobResourceImpl(CronJobService cronJobService) {
         this.cronJobService = cronJobService;
-        this.cronAuthService = cronAuthService;
     }
 
     @Override
@@ -137,13 +132,6 @@ public class EsbCronJobResourceImpl implements EsbCronJobResource {
                                                          @AuditRequestBody EsbUpdateCronStatusRequest request) {
         Long appId = request.getAppId();
         if (request.validate()) {
-
-            AuthResult authResult = cronAuthService.authManageCron(
-                JobContextUtil.getUser(), request.getAppResourceScope(), request.getId(), null
-            );
-            if (!authResult.isPass()) {
-                throw new PermissionDeniedException(authResult);
-            }
 
             Boolean updateResult;
             try {
@@ -212,7 +200,8 @@ public class EsbCronJobResourceImpl implements EsbCronJobResource {
             result = cronJobService.createCronJobInfo(JobContextUtil.getUser(), cronJobInfo);
         }
         if (result.getId() > 0) {
-            esbCronInfoResponse = CronJobInfoDTO.toEsbCronInfo(cronJobService.getCronJobInfoById(result.getId()));
+            esbCronInfoResponse = CronJobInfoDTO.toEsbCronInfo(
+                cronJobService.getCronJobInfoById(request.getAppId(), result.getId()));
             return EsbResp.buildSuccessResp(esbCronInfoResponse);
         } else {
             throw new InternalException(ErrorCode.UPDATE_CRON_JOB_FAILED);
