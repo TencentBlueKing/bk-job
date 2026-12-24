@@ -1,5 +1,5 @@
 # 疑难问题排查
 
-## [负载回落后 Java 容器内存占用仍然偏高](java_container_memory.md)
+## [容器化部署下 Java 服务内存调优](java_container_memory.md)
 
-对比进程常驻内存与 JVM 堆使用量，判断是否适合在单个模块试调 `MALLOC_ARENA_MAX`，并验证对内存占用和并发性能的影响。
+如果容器长时间运行后异常重启，存活探针报 `connection refused`，且重启前内存缓慢增长至上限，如何核对重启原因并判断是否适合试调 `MALLOC_ARENA_MAX`？
