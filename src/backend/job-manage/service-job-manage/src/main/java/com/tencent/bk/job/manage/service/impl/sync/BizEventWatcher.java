@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.manage.service.impl.sync;
 
+import com.tencent.bk.job.common.cc.config.CmdbConfig;
 import com.tencent.bk.job.common.cc.model.req.ResourceWatchReq;
 import com.tencent.bk.job.common.cc.model.result.BizEventDetail;
 import com.tencent.bk.job.common.cc.model.result.ResourceEvent;
@@ -50,6 +51,7 @@ public class BizEventWatcher extends AbstractCmdbResourceEventWatcher<BizEventDe
 
     private final BizCmdbClient bizCmdbClient;
     private final ApplicationService applicationService;
+    private final CmdbConfig cmdbConfig;
 
     private final AtomicBoolean bizWatchFlag = new AtomicBoolean(true);
 
@@ -58,8 +60,10 @@ public class BizEventWatcher extends AbstractCmdbResourceEventWatcher<BizEventDe
                            Tracer tracer,
                            CmdbEventSampler cmdbEventSampler,
                            BizCmdbClient bizCmdbClient,
-                           ApplicationService applicationService) {
+                           ApplicationService applicationService,
+                           CmdbConfig cmdbConfig) {
         super("biz", redisTemplate, tracer, cmdbEventSampler);
+        this.cmdbConfig = cmdbConfig;
         this.bizCmdbClient = bizCmdbClient;
         this.applicationService = applicationService;
     }
@@ -88,7 +92,8 @@ public class BizEventWatcher extends AbstractCmdbResourceEventWatcher<BizEventDe
     @Override
     public void handleEvent(ResourceEvent<BizEventDetail> event) {
         String eventType = event.getEventType();
-        ApplicationDTO newestApp = BizEventDetail.toAppInfoDTO(event.getDetail());
+        ApplicationDTO newestApp = BizEventDetail.toAppInfoDTO(
+            event.getDetail(), cmdbConfig.getDefaultSupplierAccount());
         ApplicationDTO cachedApp = null;
         try {
             cachedApp = applicationService.getAppByScope(newestApp.getScope());

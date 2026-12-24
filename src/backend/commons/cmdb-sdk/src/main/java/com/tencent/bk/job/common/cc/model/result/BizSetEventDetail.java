@@ -58,11 +58,6 @@ public class BizSetEventDetail {
     @JsonProperty("bk_biz_maintainer")
     private String maintainers;
     /**
-     * 供应商
-     */
-    @JsonProperty("bk_supplier_account")
-    private String supplierAccount;
-    /**
      * 时区
      */
     @JsonProperty("time_zone")
@@ -73,7 +68,7 @@ public class BizSetEventDetail {
     @JsonProperty("language")
     private String language;
 
-    public ApplicationDTO toApplicationDTO() {
+    public ApplicationDTO toApplicationDTO(String supplierAccount) {
         ApplicationDTO applicationDTO = new ApplicationDTO();
         ResourceScope resourceScope = new ResourceScope(ResourceScopeTypeEnum.BIZ_SET, String.valueOf(bizSetId));
         applicationDTO.setScope(resourceScope);

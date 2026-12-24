@@ -90,7 +90,6 @@ public class BaseCmdbApiClient {
 
     private static final Map<String, String> interfaceNameMap = new HashMap<>();
 
-    protected final String cmdbSupplierAccount;
     private final boolean sslVerifyEnabled;
     protected final BkApiAuthorization cmdbBkApiAuthorization;
 
@@ -154,7 +153,6 @@ public class BaseCmdbApiClient {
         this.apiGwCmdbApiClient.setLogger(LoggerFactory.getLogger(this.getClass()));
         this.globalFlowController = flowController;
         this.cmdbConfig = cmdbConfig;
-        this.cmdbSupplierAccount = cmdbConfig.getDefaultSupplierAccount();
         this.sslVerifyEnabled = sslVerifyEnabled;
         this.cmdbBkApiAuthorization = BkApiAuthorization.appAuthorization(
             appProperties.getCode(), appProperties.getSecret(), "admin");
@@ -164,10 +162,6 @@ public class BaseCmdbApiClient {
         return HttpHelperFactory.getLongRetryableHttpHelper(sslVerifyEnabled);
     }
 
-
-    protected <T extends EsbReq> T makeCmdbBaseReq(Class<T> reqClass) {
-        return EsbReq.buildRequest(reqClass, cmdbSupplierAccount);
-    }
 
     protected <R> EsbResp<R> requestCmdbApi(ApiGwType apiGwType,
                                             HttpMethodEnum method,
