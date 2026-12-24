@@ -87,7 +87,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -275,8 +277,11 @@ class TaskExecuteServiceImplFileTaskLimitTest {
         step.setAccountId(ACCOUNT_ID);
         step.setTargetExecuteObjects(hosts(targets));
         step.setFileSourceList(Arrays.asList(sources));
-        return FastTaskDTO.builder().operator(operator).taskInstance(task).stepInstance(step)
-            .startTask(true).dryRun(dryRun).build();
+        // The service logs the whole DTO. Keep the 50,000-entry overflow fixtures out of the Gradle log.
+        FastTaskDTO request = spy(FastTaskDTO.builder().operator(operator).taskInstance(task).stepInstance(step)
+            .startTask(true).dryRun(dryRun).build());
+        doReturn("file-task, targets=" + targets).when(request).toString();
+        return request;
     }
 
     private ExecuteTargetDTO hosts(int count) {
