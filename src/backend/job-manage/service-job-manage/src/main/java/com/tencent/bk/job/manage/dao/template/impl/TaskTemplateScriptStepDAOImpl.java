@@ -45,7 +45,7 @@ import org.jooq.DSLContext;
 import org.jooq.Record;
 import org.jooq.Record1;
 import org.jooq.Record17;
-import org.jooq.Record3;
+import org.jooq.Record4;
 import org.jooq.Record5;
 import org.jooq.Result;
 import org.jooq.SelectConditionStep;
@@ -327,8 +327,9 @@ public class TaskTemplateScriptStepDAOImpl implements TaskTemplateScriptStepDAO 
             UByte.valueOf(TaskScriptSourceEnum.PUBLIC.getType()))));
         conditions.add(TABLE.SCRIPT_ID.isNotNull());
         conditions.add(TABLE.SCRIPT_VERSION_ID.isNotNull());
-        Result<Record3<ULong, String, ULong>> result = context
-            .select(TABLE.TEMPLATE_ID, TABLE.SCRIPT_ID, TABLE.SCRIPT_VERSION_ID).from(TABLE).where(conditions).fetch();
+        Result<Record4<ULong, String, ULong, UByte>> result = context
+            .select(TABLE.TEMPLATE_ID, TABLE.SCRIPT_ID, TABLE.SCRIPT_VERSION_ID, TABLE.SCRIPT_TYPE)
+            .from(TABLE).where(conditions).fetch();
         List<TaskScriptStepDTO> taskScriptStepList = new ArrayList<>();
         if (result.size() > 0) {
             result.map(record -> {
@@ -336,6 +337,7 @@ public class TaskTemplateScriptStepDAOImpl implements TaskTemplateScriptStepDAO 
                 taskScriptStep.setTemplateId(record.get(TABLE.TEMPLATE_ID).longValue());
                 taskScriptStep.setScriptId(record.get(TABLE.SCRIPT_ID));
                 taskScriptStep.setScriptVersionId(record.get(TABLE.SCRIPT_VERSION_ID).longValue());
+                taskScriptStep.setScriptSource(TaskScriptSourceEnum.valueOf(record.get(TABLE.SCRIPT_TYPE).intValue()));
                 return taskScriptStepList.add(taskScriptStep);
             });
         }

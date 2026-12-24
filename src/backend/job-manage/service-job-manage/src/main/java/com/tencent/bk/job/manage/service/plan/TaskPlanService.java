@@ -34,6 +34,7 @@ import com.tencent.bk.job.manage.model.dto.task.TaskTemplateInfoDTO;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -47,6 +48,13 @@ public interface TaskPlanService {
      * @return 执行方案ID列表
      */
     List<Long> listTaskPlanIds(Long templateId);
+
+    /**
+     * 批量查询业务下各模板的正式执行方案 ID，不包含已删除的方案。
+     *
+     * @return 模板 ID 与执行方案 ID 列表的映射
+     */
+    Map<Long, List<Long>> listPlanIdsByTemplateIds(Long appId, List<Long> templateIds);
 
     /**
      * 查询执行方案列表

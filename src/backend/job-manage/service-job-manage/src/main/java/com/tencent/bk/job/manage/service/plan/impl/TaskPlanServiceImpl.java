@@ -150,6 +150,11 @@ public class TaskPlanServiceImpl implements TaskPlanService {
     }
 
     @Override
+    public Map<Long, List<Long>> listPlanIdsByTemplateIds(Long appId, List<Long> templateIds) {
+        return taskPlanDAO.listPlanIdsByTemplateIds(appId, templateIds);
+    }
+
+    @Override
     public List<TaskPlanInfoDTO> listTaskPlansBasicInfo(Long appId, Long templateId) {
         checkTemplateExist(appId, templateId);
         return taskPlanDAO.listTaskPlans(appId, templateId);

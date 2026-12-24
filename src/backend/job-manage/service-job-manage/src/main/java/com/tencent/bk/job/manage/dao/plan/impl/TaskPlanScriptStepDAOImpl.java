@@ -285,8 +285,22 @@ public class TaskPlanScriptStepDAOImpl implements TaskScriptStepDAO {
     }
 
     @Override
-    public List<TaskScriptStepDTO> batchListScriptStepIdByParentIds(List<Long> templateIdList) {
-        throw new InternalException(ErrorCode.UNSUPPORTED_OPERATION);
+    public List<TaskScriptStepDTO> batchListScriptStepIdByParentIds(List<Long> planIds) {
+        return context.select(TABLE.PLAN_ID, TABLE.SCRIPT_ID, TABLE.SCRIPT_VERSION_ID, TABLE.SCRIPT_TYPE)
+            .from(TABLE)
+            .where(TABLE.PLAN_ID.in(planIds))
+            .and(TABLE.SCRIPT_TYPE.in(UByte.valueOf(TaskScriptSourceEnum.CITING.getType()),
+                UByte.valueOf(TaskScriptSourceEnum.PUBLIC.getType())))
+            .and(TABLE.SCRIPT_ID.isNotNull())
+            .and(TABLE.SCRIPT_VERSION_ID.isNotNull())
+            .fetch(record -> {
+                TaskScriptStepDTO step = new TaskScriptStepDTO();
+                step.setPlanId(record.get(TABLE.PLAN_ID).longValue());
+                step.setScriptId(record.get(TABLE.SCRIPT_ID));
+                step.setScriptVersionId(record.get(TABLE.SCRIPT_VERSION_ID).longValue());
+                step.setScriptSource(TaskScriptSourceEnum.valueOf(record.get(TABLE.SCRIPT_TYPE).intValue()));
+                return step;
+            });
     }
 
     @Override
