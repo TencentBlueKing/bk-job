@@ -30,9 +30,11 @@ import com.tencent.bk.audit.context.ActionAuditContext;
 import com.tencent.bk.job.common.audit.constants.EventContentConstants;
 import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.constant.JobConstants;
+import com.tencent.bk.job.common.constant.JobResourceTypeEnum;
 import com.tencent.bk.job.common.exception.AlreadyExistsException;
 import com.tencent.bk.job.common.exception.InternalException;
 import com.tencent.bk.job.common.exception.InvalidParamException;
+import com.tencent.bk.job.common.exception.NotFoundException;
 import com.tencent.bk.job.common.iam.constant.ActionId;
 import com.tencent.bk.job.common.iam.constant.ResourceTypeId;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
@@ -48,9 +50,12 @@ import com.tencent.bk.job.common.util.check.WhiteCharChecker;
 import com.tencent.bk.job.common.util.check.exception.StringCheckException;
 import com.tencent.bk.job.manage.auth.TagAuthService;
 import com.tencent.bk.job.manage.dao.ResourceTagDAO;
+import com.tencent.bk.job.manage.dao.ScriptDAO;
 import com.tencent.bk.job.manage.dao.TagDAO;
+import com.tencent.bk.job.manage.dao.template.TaskTemplateDAO;
 import com.tencent.bk.job.manage.model.dto.ResourceTagDTO;
 import com.tencent.bk.job.manage.model.dto.TagDTO;
+import com.tencent.bk.job.manage.model.dto.task.TaskTemplateInfoDTO;
 import com.tencent.bk.job.manage.service.TagService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -63,9 +68,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -74,14 +81,20 @@ public class TagServiceImpl implements TagService {
     private final TagDAO tagDAO;
     private final ResourceTagDAO resourceTagDAO;
     private final TagAuthService tagAuthService;
+    private final ScriptDAO scriptDAO;
+    private final TaskTemplateDAO taskTemplateDAO;
 
     @Autowired
     public TagServiceImpl(TagDAO tagDAO,
                           ResourceTagDAO resourceTagDAO,
-                          TagAuthService tagAuthService) {
+                          TagAuthService tagAuthService,
+                          ScriptDAO scriptDAO,
+                          TaskTemplateDAO taskTemplateDAO) {
         this.tagDAO = tagDAO;
         this.resourceTagDAO = resourceTagDAO;
         this.tagAuthService = tagAuthService;
+        this.scriptDAO = scriptDAO;
+        this.taskTemplateDAO = taskTemplateDAO;
     }
 
     @Override
@@ -266,21 +279,44 @@ public class TagServiceImpl implements TagService {
     public void deleteTag(User user, long appId, Long tagId) {
         checkManageTagPermission(user, appId, tagId);
 
-        TagDTO tag = getTagInfoById(tagId);
+        TagDTO tag = requireTag(appId, tagId);
         ActionAuditContext.current().setInstanceName(tag.getName());
 
-        tagDAO.deleteTagById(tagId);
+        if (!tagDAO.deleteTagById(appId, tagId)) {
+            log.warn("Tag deletion affected no rows, appId={}, tagId={}", appId, tagId);
+            throw new NotFoundException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, new Object[]{"tagId"});
+        }
         resourceTagDAO.deleteResourceTags(tagId);
+    }
+
+    private TagDTO requireTag(long appId, Long tagId) {
+        if (tagId == null || tagId <= 0) {
+            throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, "tagId");
+        }
+        TagDTO tag = getTagInfoById(appId, tagId);
+        if (tag == null) {
+            log.info("Tag not found in current scope, appId={}, tagId={}", appId, tagId);
+            throw new NotFoundException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, new Object[]{"tagId"});
+        }
+        return tag;
     }
 
     @Override
     public List<ResourceTagDTO> listResourceTagsByTagId(Long appId, Long tagId) {
-        TagDTO tag = tagDAO.getTagById(tagId);
-        checkTags(appId, Collections.singletonList(tag));
-
-        List<ResourceTagDTO> resourceTags = resourceTagDAO.listResourceTags(Collections.singletonList(tagId));
+        TagDTO tag = getTagInfoById(tagId);
+        if (tag == null || !isTagVisible(appId, tag)) {
+            log.info("Tag not available for reference statistics, appId={}, tagId={}", appId, tagId);
+            throw new NotFoundException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, new Object[]{"tagId"});
+        }
+        List<ResourceTagDTO> resourceTags = resourceTagDAO.listResourceTags(tagId);
         resourceTags.forEach(resourceTag -> resourceTag.setTag(tag));
         return resourceTags;
+    }
+
+    @Override
+    public List<ResourceTagDTO> listResourceTagsForUpdate(long appId, Long tagId) {
+        requireTag(appId, tagId);
+        return resourceTagDAO.listResourceTags(tagId);
     }
 
     @Override
@@ -297,11 +333,15 @@ public class TagServiceImpl implements TagService {
         return resourceTags;
     }
 
+    private boolean isTagVisible(Long appId, TagDTO tag) {
+        return tag.getAppId().equals(appId) || tag.getAppId().equals(JobConstants.PUBLIC_APP_ID);
+    }
+
     private void checkTags(Long appId, List<TagDTO> tags) {
         Iterator<TagDTO> iterator = tags.iterator();
         while (iterator.hasNext()) {
             TagDTO tag = iterator.next();
-            if (!tag.getAppId().equals(appId) && !tag.getAppId().equals(JobConstants.PUBLIC_APP_ID)) {
+            if (!isTagVisible(appId, tag)) {
                 log.info("Tag is not exist, appId={}, tagId={}", appId, tag.getId());
                 iterator.remove();
             }
@@ -362,8 +402,69 @@ public class TagServiceImpl implements TagService {
 
     @Override
     @JobTransactional(transactionManager = "jobManageTransactionManager")
-    public void batchPatchResourceTags(List<ResourceTagDTO> addResourceTags,
-                                       List<ResourceTagDTO> deleteResourceTags) {
+    public void batchPatchResourceTags(User user, long appId, Map<JobResourceTypeEnum, Set<String>> resourceGroups,
+                                       List<Long> addTagIds, List<Long> deleteTagIds) {
+        Set<Long> tagIds = new HashSet<>(CollectionUtils.emptyIfNull(addTagIds));
+        tagIds.addAll(CollectionUtils.emptyIfNull(deleteTagIds));
+        if (tagIds.isEmpty() || resourceGroups.isEmpty()) {
+            return;
+        }
+        if (tagIds.contains(null)) {
+            log.info("Null tag ID in batch update, appId={}, resourceTypes={}", appId, resourceGroups.keySet());
+            throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, "tagId");
+        }
+        List<TagDTO> tags = tagDAO.listTagsByIds(appId, new ArrayList<>(tagIds));
+        if (tags.size() != tagIds.size()) {
+            log.info("Batch tags not found in current scope, appId={}, resourceTypes={}, requested={}, matched={}",
+                appId, resourceGroups.keySet(), tagIds.size(), tags.size());
+            throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, "tagId");
+        }
+
+        // 标签管理页可同时操作脚本和模板，全部校验通过后再更新关联。
+        resourceGroups.forEach((type, ids) -> checkResourceScope(user, appId, type, ids));
+        applyResourceTagChanges(buildResourceTags(resourceGroups, addTagIds),
+            buildResourceTags(resourceGroups, deleteTagIds));
+    }
+
+    private void checkResourceScope(User user, long appId, JobResourceTypeEnum type, Set<String> resourceIds) {
+        if (resourceIds.isEmpty() || resourceIds.stream().anyMatch(StringUtils::isBlank)) {
+            log.info("Missing resource IDs in batch tag update, appId={}, resourceType={}", appId, type);
+            throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
+        }
+        if ((type == JobResourceTypeEnum.PUBLIC_SCRIPT) != (appId == JobConstants.PUBLIC_APP_ID)) {
+            log.info("Resource type does not match tag scope, appId={}, resourceType={}", appId, type);
+            throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
+        }
+        switch (type) {
+            case APP_SCRIPT:
+            case PUBLIC_SCRIPT:
+                List<String> scriptIds = scriptDAO.listScriptIdsInScope(user.getTenantId(), appId, resourceIds);
+                if (!resourceIds.equals(new HashSet<>(scriptIds))) {
+                    log.info("Script IDs do not match tag scope, tenantId={}, appId={}, resourceType={}, "
+                            + "requested={}, matched={}",
+                        user.getTenantId(), appId, type, resourceIds.size(), scriptIds.size());
+                    throw new NotFoundException(ErrorCode.SCRIPT_NOT_EXIST);
+                }
+                break;
+            case TEMPLATE:
+                List<Long> templateIds = resourceIds.stream().map(Long::valueOf).collect(Collectors.toList());
+                List<TaskTemplateInfoDTO> templates = taskTemplateDAO.listTaskTemplateBasicInfoByIds(templateIds);
+                long matched = templates.stream().filter(template -> Long.valueOf(appId).equals(template.getAppId()))
+                    .count();
+                if (templates.size() != resourceIds.size() || matched != resourceIds.size()) {
+                    log.info("Template IDs do not match tag scope, appId={}, requested={}, found={}, matched={}",
+                        appId, resourceIds.size(), templates.size(), matched);
+                    throw new NotFoundException(ErrorCode.TEMPLATE_NOT_EXIST);
+                }
+                break;
+            default:
+                log.warn("Unsupported resource type in batch tag update, appId={}, resourceType={}", appId, type);
+                throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
+        }
+    }
+
+    private void applyResourceTagChanges(List<ResourceTagDTO> addResourceTags,
+                                         List<ResourceTagDTO> deleteResourceTags) {
         StopWatch watch = new StopWatch("batchPatchResourceTags");
         if (CollectionUtils.isNotEmpty(addResourceTags)) {
             watch.start("batchSaveResourceTags");
@@ -403,15 +504,16 @@ public class TagServiceImpl implements TagService {
                     deleteTags.add(new ResourceTagDTO(resourceType, resourceId, tagId));
                 }
             });
-            batchPatchResourceTags(addTags, deleteTags);
+            applyResourceTagChanges(addTags, deleteTags);
         }
     }
 
-    public List<ResourceTagDTO> buildResourceTags(Integer resourceType, List<String> resourceIds, List<Long> tagIds) {
+    private List<ResourceTagDTO> buildResourceTags(Map<JobResourceTypeEnum, Set<String>> resourceGroups,
+                                                    List<Long> tagIds) {
         List<ResourceTagDTO> resourceTags = new ArrayList<>();
-        if (CollectionUtils.isNotEmpty(tagIds) && CollectionUtils.isNotEmpty(resourceIds)) {
-            resourceIds.forEach(resourceId -> tagIds.forEach(tagId -> resourceTags.add(
-                new ResourceTagDTO(resourceType, resourceId, tagId))));
+        if (CollectionUtils.isNotEmpty(tagIds)) {
+            resourceGroups.forEach((type, ids) -> ids.forEach(id -> tagIds.forEach(tagId ->
+                resourceTags.add(new ResourceTagDTO(type.getValue(), id, tagId)))));
         }
         return resourceTags;
     }

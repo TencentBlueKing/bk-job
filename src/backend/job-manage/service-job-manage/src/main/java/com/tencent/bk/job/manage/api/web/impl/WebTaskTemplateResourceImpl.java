@@ -48,7 +48,6 @@ import com.tencent.bk.job.manage.api.common.constants.task.TaskTemplateStatusEnu
 import com.tencent.bk.job.manage.api.web.WebTaskTemplateResource;
 import com.tencent.bk.job.manage.auth.TemplateAuthService;
 import com.tencent.bk.job.manage.manager.variable.StepRefVariableParser;
-import com.tencent.bk.job.manage.model.dto.ResourceTagDTO;
 import com.tencent.bk.job.manage.model.dto.TagDTO;
 import com.tencent.bk.job.manage.model.dto.task.TaskTemplateInfoDTO;
 import com.tencent.bk.job.manage.model.query.TaskTemplateQuery;
@@ -404,27 +403,17 @@ public class WebTaskTemplateResourceImpl implements WebTaskTemplateResource {
             throw new PermissionDeniedException(authResult);
         }
 
-        List<Long> templateIdList = req.getIdList();
-        List<ResourceTagDTO> addResourceTags = null;
-        List<ResourceTagDTO> deleteResourceTags = null;
-        if (CollectionUtils.isNotEmpty(req.getAddTagIdList())) {
-            addResourceTags = tagService.buildResourceTags(JobResourceTypeEnum.TEMPLATE.getValue(),
-                templateIdList.stream().map(String::valueOf).collect(Collectors.toList()),
-                req.getAddTagIdList());
-        }
-        if (CollectionUtils.isNotEmpty(req.getDeleteTagIdList())) {
-            deleteResourceTags = tagService.buildResourceTags(JobResourceTypeEnum.TEMPLATE.getValue(),
-                templateIdList.stream().map(String::valueOf).collect(Collectors.toList()),
-                req.getDeleteTagIdList());
-        }
-        tagService.batchPatchResourceTags(addResourceTags, deleteResourceTags);
+        tagService.batchPatchResourceTags(user, appResourceScope.getAppId(),
+            Collections.singletonMap(JobResourceTypeEnum.TEMPLATE,
+                req.getIdList().stream().map(String::valueOf).collect(Collectors.toSet())),
+            req.getAddTagIdList(), req.getDeleteTagIdList());
 
         return Response.buildSuccessResp(null);
     }
 
     private ValidateResult checkTemplateTagBatchPatchReq(TemplateTagBatchPatchReq req) {
-        if (CollectionUtils.isEmpty(req.getIdList())) {
-            log.warn("TemplateTagBatchPatchReq->idList is empty");
+        if (CollectionUtils.isEmpty(req.getIdList()) || req.getIdList().stream().anyMatch(Objects::isNull)) {
+            log.warn("TemplateTagBatchPatchReq->idList is invalid");
             return ValidateResult.fail(ErrorCode.ILLEGAL_PARAM_WITH_PARAM_NAME, "idList");
         }
 

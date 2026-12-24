@@ -292,8 +292,11 @@ public class TagDAOImpl implements TagDAO {
     }
 
     @Override
-    public boolean deleteTagById(Long tagId) {
-        return context.deleteFrom(TABLE).where(TABLE.ID.eq(ULong.valueOf(tagId))).execute() == 1;
+    public boolean deleteTagById(long appId, long tagId) {
+        return context.deleteFrom(TABLE)
+            .where(TABLE.APP_ID.eq(ULong.valueOf(appId)))
+            .and(TABLE.ID.eq(ULong.valueOf(tagId)))
+            .execute() == 1;
     }
 
     @Override

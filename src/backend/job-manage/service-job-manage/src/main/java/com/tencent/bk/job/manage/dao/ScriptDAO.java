@@ -71,6 +71,11 @@ public interface ScriptDAO {
     List<ScriptBasicDTO> listScriptBasicInfoByScriptIds(Collection<String> scriptIds);
 
     /**
+     * 筛选当前租户和业务范围内的有效脚本ID。
+     */
+    List<String> listScriptIdsInScope(String tenantId, long appId, Collection<String> scriptIds);
+
+    /**
      * 通过id查询脚本版本
      *
      * @param id 脚本id
