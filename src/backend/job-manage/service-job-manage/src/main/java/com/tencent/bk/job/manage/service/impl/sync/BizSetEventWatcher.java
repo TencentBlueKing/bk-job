@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.manage.service.impl.sync;
 
+import com.tencent.bk.job.common.cc.config.CmdbConfig;
 import com.tencent.bk.job.common.cc.model.req.ResourceWatchReq;
 import com.tencent.bk.job.common.cc.model.result.BizSetEventDetail;
 import com.tencent.bk.job.common.cc.model.result.ResourceEvent;
@@ -51,6 +52,7 @@ public class BizSetEventWatcher extends AbstractCmdbResourceEventWatcher<BizSetE
     private final ApplicationService applicationService;
     private final BizSetService bizSetService;
     private final BizSetCmdbClient bizSetCmdbClient;
+    private final CmdbConfig cmdbConfig;
 
     @Autowired
     public BizSetEventWatcher(RedisTemplate<String, String> redisTemplate,
@@ -58,8 +60,10 @@ public class BizSetEventWatcher extends AbstractCmdbResourceEventWatcher<BizSetE
                               CmdbEventSampler cmdbEventSampler,
                               ApplicationService applicationService,
                               BizSetService bizSetService,
-                              BizSetCmdbClient bizSetCmdbClient) {
+                              BizSetCmdbClient bizSetCmdbClient,
+                              CmdbConfig cmdbConfig) {
         super("bizSet", redisTemplate, tracer, cmdbEventSampler);
+        this.cmdbConfig = cmdbConfig;
         this.applicationService = applicationService;
         this.bizSetService = bizSetService;
         this.bizSetCmdbClient = bizSetCmdbClient;
@@ -78,7 +82,7 @@ public class BizSetEventWatcher extends AbstractCmdbResourceEventWatcher<BizSetE
     @Override
     public void handleEvent(ResourceEvent<BizSetEventDetail> event) {
         log.info("Handle BizSetEvent: {}", event);
-        ApplicationDTO latestApp = event.getDetail().toApplicationDTO();
+        ApplicationDTO latestApp = event.getDetail().toApplicationDTO(cmdbConfig.getDefaultSupplierAccount());
         String eventType = event.getEventType();
         ApplicationDTO cachedApp =
             applicationService.getAppByScopeIncludingDeleted(latestApp.getScope());

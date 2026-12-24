@@ -43,19 +43,17 @@ public class BizEventDetail {
     private Long bizId;
     @JsonProperty("bk_biz_name")
     private String appName;
-    @JsonProperty("bk_supplier_account")
-    private String supplierAccount;
     @JsonProperty("time_zone")
     private String timezone;
     @JsonProperty("language")
     private String language;
 
-    public static ApplicationDTO toAppInfoDTO(BizEventDetail bizEventDetail) {
+    public static ApplicationDTO toAppInfoDTO(BizEventDetail bizEventDetail, String supplierAccount) {
         ApplicationDTO applicationDTO = new ApplicationDTO();
         applicationDTO.setScope(new ResourceScope(ResourceScopeTypeEnum.BIZ,
             String.valueOf(bizEventDetail.getBizId())));
         applicationDTO.setName(bizEventDetail.getAppName());
-        applicationDTO.setBkSupplierAccount(bizEventDetail.getSupplierAccount());
+        applicationDTO.setBkSupplierAccount(supplierAccount);
         applicationDTO.setTimeZone(bizEventDetail.getTimezone());
         applicationDTO.setLanguage(bizEventDetail.getLanguage());
         return applicationDTO;
