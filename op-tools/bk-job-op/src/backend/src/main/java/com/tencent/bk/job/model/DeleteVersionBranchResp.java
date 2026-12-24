@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -31,6 +32,7 @@ import lombok.NoArgsConstructor;
 /**
  * 删除版本分支成功响应
  */
+@Schema(description = "删除版本分支成功响应")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -39,10 +41,12 @@ public class DeleteVersionBranchResp {
     /**
      * 是否已删除
      */
+    @Schema(description = "是否已删除")
     private boolean deleted;
 
     /**
      * 被删除的版本分支
      */
+    @Schema(description = "被删除的版本分支")
     private String versionBranch;
 }

@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,7 @@ import java.util.List;
 /**
  * 按业务分批迁移环境时使用的请求体
  */
+@Schema(description = "按业务分批迁移环境时使用的请求体")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -41,5 +43,6 @@ public class MigrateReq {
     /**
      * 业务ID列表
      */
+    @Schema(description = "业务ID列表")
     private List<String> bizIdList;
 }

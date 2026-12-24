@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -32,37 +33,44 @@ import java.util.List;
 /**
  * 按版本前缀查询仓库Tag的响应体
  */
+@Schema(description = "按版本前缀查询仓库Tag的响应体")
 @Data
 public class TagListResp {
 
     /**
      * 查询是否成功
      */
+    @Schema(description = "查询是否成功")
     private boolean result;
 
     /**
      * result为false时的原因说明
      */
+    @Schema(description = "result为false时的原因说明")
     private String message;
 
     /**
      * 归一化后的版本前缀
      */
+    @Schema(description = "归一化后的版本前缀")
     private String prefix;
 
     /**
      * 命中的Tag总数，截断发生时该值仍为截断前的真实命中数
      */
+    @Schema(description = "命中的Tag总数，截断发生时该值仍为截断前的真实命中数")
     private int total;
 
     /**
      * 命中数超过返回条数上限时为true，此时tagList只是前若干条，调用方应收窄prefix再查
      */
+    @Schema(description = "命中数超过返回条数上限时为true，此时tagList只是前若干条，调用方应收窄prefix再查")
     private boolean truncated;
 
     /**
      * 按语义序排列的归一化Tag列表
      */
+    @Schema(description = "按语义序排列的归一化Tag列表")
     private List<String> tagList = new ArrayList<>();
 
     public static TagListResp fail(String message) {
