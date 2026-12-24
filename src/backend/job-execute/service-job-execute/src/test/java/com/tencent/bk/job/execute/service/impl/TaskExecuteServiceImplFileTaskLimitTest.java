@@ -306,7 +306,8 @@ class TaskExecuteServiceImplFileTaskLimitTest {
         FileSourceDTO source = new FileSourceDTO();
         source.setFileType(type.getType());
         source.setLocalUpload(type == TaskFileTypeEnum.LOCAL);
-        source.setFiles(Collections.nCopies(paths, new FileDetailDTO("/data/file")));
+        String path = type == TaskFileTypeEnum.LOCAL ? "uploads/file" : "/data/file";
+        source.setFiles(Collections.nCopies(paths, new FileDetailDTO(path)));
         return source;
     }
 }
