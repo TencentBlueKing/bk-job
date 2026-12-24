@@ -6,6 +6,9 @@
     v-on="$listeners" />
 </template>
 <script>
+  // 未分配管控区ID
+  const UNASSIGNED_CLOUD_AREA_ID = -1;
+
   export default {
     name: 'JbIpSelector',
     props: {
@@ -16,7 +19,7 @@
     },
     methods: {
       disableHostCallback(hostData, hostList) {
-        if (hostData.cloud_area.id === -1) {
+        if (hostData.cloud_area.id === UNASSIGNED_CLOUD_AREA_ID) {
           return this.$t('未分配管控区，请到节点管理重装 Agent');
         }
 

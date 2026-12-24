@@ -197,7 +197,12 @@ public class HostSyncService {
             );
         }
         BasicHostDTO localHost = localHostsIdMap.get(hostProp.getHostId());
-        if (localHost.getLastTime() >= lastTime) {
+        if (localHost.getLastTime().equals(lastTime)) {
+            // CMDB 迁移未分配管控区时，主机的 last_time 可能不变。
+            Long cloudAreaId = hostProp.getCloudAreaId();
+            return cloudAreaId != null && !cloudAreaId.equals(localHost.getCloudAreaId());
+        }
+        if (localHost.getLastTime() > lastTime) {
             log.debug(
                 "local host(hostId={}, lastTime={}) is not older than target host last time({}), ignore update",
                 localHost.getHostId(),
@@ -243,7 +248,8 @@ public class HostSyncService {
                 }
                 BasicHostDTO cmdbBasicHost = new BasicHostDTO(
                     hostProp.getHostId(),
-                    lastTimeMills
+                    lastTimeMills,
+                    hostProp.getCloudAreaId()
                 );
                 cmdbBasicHosts.add(cmdbBasicHost);
             }

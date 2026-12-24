@@ -58,7 +58,7 @@ import org.jooq.Field;
 import org.jooq.Query;
 import org.jooq.Record;
 import org.jooq.Record1;
-import org.jooq.Record2;
+import org.jooq.Record3;
 import org.jooq.Result;
 import org.jooq.SelectSeekStep2;
 import org.jooq.TableField;
@@ -256,17 +256,19 @@ public class ApplicationHostDAOImpl implements ApplicationHostDAO {
         }
         val query = context.select(
                 TABLE.HOST_ID,
-                TABLE.LAST_TIME
+                TABLE.LAST_TIME,
+                TABLE.CLOUD_ID
             ).from(TABLE)
             .where(conditions);
-        Result<Record2<ULong, Long>> records = query.fetch();
+        Result<Record3<ULong, Long, Long>> records = query.fetch();
         List<BasicHostDTO> basicHostInfoList = new ArrayList<>();
 
         if (CollectionUtils.isNotEmpty(records)) {
             records.forEach(record -> {
                 BasicHostDTO basicHost = new BasicHostDTO(
                     JooqDataTypeUtil.getLongFromULong(record.get(TABLE.HOST_ID)),
-                    record.get(TABLE.LAST_TIME)
+                    record.get(TABLE.LAST_TIME),
+                    record.get(TABLE.CLOUD_ID)
                 );
                 basicHostInfoList.add(basicHost);
             });

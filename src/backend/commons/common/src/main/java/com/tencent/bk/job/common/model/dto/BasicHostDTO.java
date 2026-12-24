@@ -49,4 +49,9 @@ public class BasicHostDTO {
      */
     private Long lastTime;
 
+    /**
+     * 管控区 ID
+     */
+    private Long cloudAreaId;
+
 }
