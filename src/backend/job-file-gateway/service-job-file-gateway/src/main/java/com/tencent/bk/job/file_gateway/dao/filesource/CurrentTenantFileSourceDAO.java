@@ -39,7 +39,7 @@ public interface CurrentTenantFileSourceDAO {
 
     int updateFileSource(FileSourceDTO fileSourceDTO);
 
-    int deleteFileSourceById(Integer id);
+    int deleteFileSourceById(Long appId, Integer id);
 
     int enableFileSourceById(String username, Long appId, Integer id, Boolean enableFlag);
 

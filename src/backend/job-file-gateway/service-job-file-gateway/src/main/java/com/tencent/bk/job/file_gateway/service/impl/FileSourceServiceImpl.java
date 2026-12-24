@@ -268,12 +268,12 @@ public class FileSourceServiceImpl implements FileSourceService {
             );
         }
 
-        FileSourceDTO originFileSource = getFileSourceById(fileSource.getId());
-        if (originFileSource == null) {
+        FileSourceDTO originFileSource = getFileSourceById(appId, fileSource.getId());
+        fileSource.setAppId(appId);
+        int affectedNum = currentTenantFileSourceDAO.updateFileSource(fileSource);
+        if (affectedNum != 1) {
             throw new NotFoundException(ErrorCode.FILE_SOURCE_NOT_EXIST);
         }
-
-        int affectedNum = currentTenantFileSourceDAO.updateFileSource(fileSource);
         log.info(
             "updateFileSourceById, username={}, appId={}, fileSourceId={}, affectedNum={}",
             user.getUsername(),
@@ -282,11 +282,11 @@ public class FileSourceServiceImpl implements FileSourceService {
             affectedNum
         );
 
-        FileSourceDTO updateFileSource = getFileSourceById(fileSource.getId());
+        FileSourceDTO updateFileSource = getFileSourceById(appId, fileSource.getId());
 
         // 审计
         ActionAuditContext.current()
-            .setOriginInstance(FileSourceDTO.toEsbFileSourceV3DTO(fileSource))
+            .setOriginInstance(FileSourceDTO.toEsbFileSourceV3DTO(originFileSource))
             .setInstance(FileSourceDTO.toEsbFileSourceV3DTO(updateFileSource));
 
         return updateFileSource;
@@ -309,13 +309,10 @@ public class FileSourceServiceImpl implements FileSourceService {
     public Integer deleteFileSourceById(User user, Long appId, Integer id) {
         authManage(user, appId, id);
 
-        FileSourceDTO fileSource = getFileSourceById(id);
-        if (fileSource == null) {
-            throw new NotFoundException(ErrorCode.FILE_SOURCE_NOT_EXIST);
-        }
+        FileSourceDTO fileSource = getFileSourceById(appId, id);
         ActionAuditContext.current().setInstanceName(fileSource.getAlias());
 
-        return currentTenantFileSourceDAO.deleteFileSourceById(id);
+        return currentTenantFileSourceDAO.deleteFileSourceById(appId, id);
     }
 
     @Override
@@ -354,17 +351,31 @@ public class FileSourceServiceImpl implements FileSourceService {
     )
     public FileSourceDTO getFileSourceById(User user, Long appId, Integer id) {
         authView(user, appId, id);
-        return getFileSourceById(appId, id);
+        return getVisibleFileSourceById(appId, id);
     }
 
-    /**
-     * 按 ID 查询文件源。<b>入参 appId 未被使用</b>，既不做归属过滤也不做共享范围校验，
-     * 不要当成带范围校验的方法用；需要范围校验请走
-     * {@code SpecifiedTenantFileSourceDAO.listFileSourceIdsInAppScope}。
-     */
+    @Override
+    public FileSourceDTO getVisibleFileSourceById(Long appId, Integer id) {
+        FileSourceDTO source = getFileSourceById(id);
+        if (source == null || (!appId.equals(source.getAppId()) && !isSharedWithApp(source, appId))) {
+            throw new NotFoundException(ErrorCode.FILE_SOURCE_NOT_EXIST);
+        }
+        return source;
+    }
+
+    private boolean isSharedWithApp(FileSourceDTO source, Long appId) {
+        return Boolean.TRUE.equals(source.getEnable()) && Boolean.TRUE.equals(source.getPublicFlag())
+            && (Boolean.TRUE.equals(source.getShareToAllApp())
+                || CollectionUtils.emptyIfNull(source.getSharedAppIdList()).contains(appId));
+    }
+
     @Override
     public FileSourceDTO getFileSourceById(Long appId, Integer id) {
-        return currentTenantFileSourceDAO.getFileSourceById(id);
+        FileSourceDTO source = getFileSourceById(id);
+        if (source == null || appId == null || !appId.equals(source.getAppId())) {
+            throw new NotFoundException(ErrorCode.FILE_SOURCE_NOT_EXIST);
+        }
+        return source;
     }
 
     @Override

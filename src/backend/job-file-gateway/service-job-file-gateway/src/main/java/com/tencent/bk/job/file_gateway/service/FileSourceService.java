@@ -84,6 +84,8 @@ public interface FileSourceService {
 
     FileSourceDTO getFileSourceById(User user, Long appId, Integer id);
 
+    FileSourceDTO getVisibleFileSourceById(Long appId, Integer id);
+
     FileSourceDTO getFileSourceById(Long appId, Integer id);
 
     FileSourceDTO getFileSourceById(Integer id);

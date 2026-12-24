@@ -57,6 +57,27 @@ import static org.mockito.Mockito.when;
 class WebFileSourceResourceImplTest {
 
     @Test
+    @DisplayName("共享文件源详情仅供作业回显名称，不返回管理配置")
+    void sharedSourceDetailOnlyReturnsSummary() {
+        FileSourceService sources = mock(FileSourceService.class);
+        WebFileSourceResourceImpl resource = new WebFileSourceResourceImpl(sources, null, null, null);
+        FileSourceDTO source = new FileSourceDTO();
+        source.setAppId(2L);
+        source.setId(10);
+        source.setAlias("shared");
+        source.setCredentialId("credential");
+        source.setFileSourceInfoMap(Map.of("key", "value"));
+        try (var context = mockStatic(JobContextUtil.class)) {
+            when(sources.getFileSourceById(null, 1L, 10)).thenReturn(source);
+            var detail = resource.getFileSourceDetail("user", new AppResourceScope(1L), "biz", "1", 10).getData();
+            assertThat(detail.getId()).isEqualTo(10);
+            assertThat(detail.getAlias()).isEqualTo("shared");
+            assertThat(detail.getCredentialId()).isNull();
+            assertThat(detail.getFileSourceInfoMap()).isNull();
+        }
+    }
+
+    @Test
     @DisplayName("默认转换通过业务映射服务解析归属业务和共享对象")
     void resolveFileSourceScopes() {
         assertThat(FileSourceDTO.toVO(null)).isNull();

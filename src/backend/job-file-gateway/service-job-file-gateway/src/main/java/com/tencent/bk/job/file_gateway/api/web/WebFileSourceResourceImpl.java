@@ -158,9 +158,16 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
                                                       String scopeType,
                                                       String scopeId,
                                                       Integer id) {
-        return Response.buildSuccessResp(
-            FileSourceDTO.toVO(fileSourceService.getFileSourceById(
-                JobContextUtil.getUser(), appResourceScope.getAppId(), id)));
+        Long appId = appResourceScope.getAppId();
+        FileSourceDTO source = fileSourceService.getFileSourceById(JobContextUtil.getUser(), appId, id);
+        if (appId.equals(source.getAppId())) {
+            return Response.buildSuccessResp(FileSourceDTO.toVO(source));
+        }
+        // 作业步骤和执行历史需要回显共享文件源别名，不返回归属业务的配置。
+        FileSourceVO summary = new FileSourceVO();
+        summary.setId(source.getId());
+        summary.setAlias(source.getAlias());
+        return Response.buildSuccessResp(summary);
     }
 
     @Override

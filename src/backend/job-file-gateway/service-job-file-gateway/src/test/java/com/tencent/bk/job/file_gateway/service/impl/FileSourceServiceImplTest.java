@@ -27,12 +27,18 @@ package com.tencent.bk.job.file_gateway.service.impl;
 import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.constant.ResourceScopeTypeEnum;
 import com.tencent.bk.job.common.exception.InvalidParamException;
+import com.tencent.bk.job.common.exception.NotFoundException;
 import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
 import com.tencent.bk.job.common.iam.model.AuthResult;
 import com.tencent.bk.job.common.model.User;
 import com.tencent.bk.job.common.model.dto.AppResourceScope;
+import com.tencent.bk.job.common.model.http.HttpReq;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
 import com.tencent.bk.job.common.util.ApplicationContextRegister;
+import com.tencent.bk.job.common.util.JobContextUtil;
+import com.tencent.bk.job.common.util.http.JobHttpClient;
+import com.tencent.bk.job.file_gateway.api.web.WebFileResourceImpl;
+import com.tencent.bk.job.file_gateway.api.web.WebFileSourceResourceImpl;
 import com.tencent.bk.job.file_gateway.auth.FileSourceAuthService;
 import com.tencent.bk.job.file_gateway.consts.FileSourceTypeEnum;
 import com.tencent.bk.job.file_gateway.dao.filesource.CurrentTenantFileSourceDAO;
@@ -40,6 +46,10 @@ import com.tencent.bk.job.file_gateway.dao.filesource.FileSourceTypeDAO;
 import com.tencent.bk.job.file_gateway.dao.filesource.FileWorkerDAO;
 import com.tencent.bk.job.file_gateway.model.dto.FileSourceDTO;
 import com.tencent.bk.job.file_gateway.model.dto.FileSourceTypeDTO;
+import com.tencent.bk.job.file_gateway.model.dto.FileWorkerDTO;
+import com.tencent.bk.job.file_gateway.model.req.common.ExecuteActionReq;
+import com.tencent.bk.job.file_gateway.service.dispatch.DispatchService;
+import com.tencent.bk.job.file_gateway.service.remote.FileSourceReqGenService;
 import com.tencent.bk.job.file_gateway.service.validation.FileSourceValidateService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,14 +59,17 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
@@ -80,7 +93,7 @@ import static org.mockito.Mockito.when;
  *     <li>update: 同时具备两类权限 -> 正常更新</li>
  * </ul>
  */
-@DisplayName("FileSourceServiceImpl USE_TICKET 校验测试")
+@DisplayName("FileSourceServiceImpl 业务范围与权限校验测试")
 class FileSourceServiceImplTest {
 
     private FileSourceTypeDAO fileSourceTypeDAO;
@@ -171,6 +184,139 @@ class FileSourceServiceImplTest {
     private void givenNoUseTicketPermission() {
         when(fileSourceAuthService.authUseTicket(any(), any(AppResourceScope.class), anyString()))
             .thenReturn(AuthResult.fail(mockUser()));
+    }
+
+    @Test
+    @DisplayName("本业务可查看详情及删除私有文件源")
+    void ownerCanViewAndManage() {
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        when(fileSourceAuthService.authViewFileSource(any(), any(), anyInt(), any()))
+            .thenReturn(AuthResult.pass(mockUser()));
+        givenFileSourceManagePermission();
+        assertThat(fileSourceService.getFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID)).isSameAs(source);
+        fileSourceService.deleteFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID);
+        verify(currentTenantFileSourceDAO).deleteFileSourceById(APP_ID, FILE_SOURCE_ID);
+    }
+
+    @Test
+    @DisplayName("指定共享和全业务共享均保留当前业务的查看权限校验")
+    void sharedViewRequiresCurrentAppPermission() {
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        source.setAppId(200L);
+        source.setPublicFlag(true);
+        source.setSharedAppIdList(List.of(APP_ID));
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        when(fileSourceAuthService.authViewFileSource(any(), any(), eq(FILE_SOURCE_ID), isNull()))
+            .thenAnswer(invocation -> {
+                AppResourceScope scope = invocation.getArgument(1);
+                return scope.getAppId().equals(APP_ID) ? AuthResult.pass(mockUser()) : AuthResult.fail(mockUser());
+            });
+
+        assertThat(fileSourceService.getFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID)).isSameAs(source);
+        source.setSharedAppIdList(List.of());
+        source.setShareToAllApp(true);
+        assertThat(fileSourceService.getFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID)).isSameAs(source);
+        assertThatThrownBy(() -> fileSourceService.getFileSourceById(mockUser(), 300L, FILE_SOURCE_ID))
+            .isInstanceOf(PermissionDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("共享业务可以浏览但节点不可管理，归属业务保留节点管理和执行能力")
+    void sharedNodesAreReadOnlyAndOwnerCanExecute() {
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        source.setPublicFlag(true);
+        source.setSharedAppIdList(List.of(200L));
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        when(fileSourceAuthService.authViewFileSource(any(), any(), anyInt(), any()))
+            .thenReturn(AuthResult.pass(mockUser()));
+        givenFileSourceManagePermission();
+        DispatchService dispatch = mock(DispatchService.class);
+        FileSourceReqGenService requests = mock(FileSourceReqGenService.class);
+        JobHttpClient http = mock(JobHttpClient.class);
+        FileServiceImpl files = new FileServiceImpl(fileSourceService, dispatch, requests, http);
+        FileWorkerDTO worker = new FileWorkerDTO();
+        when(dispatch.findBestFileWorker(eq(source), anyString())).thenReturn(worker);
+        HttpReq list = mock(HttpReq.class);
+        when(requests.genListFileNodeReq(anyLong(), eq("/"), eq(""), eq(0), eq(10), eq(worker), eq(source)))
+            .thenReturn(list);
+        when(http.post(list)).thenReturn("""
+            {"success":true,"code":0,"data":{"pageData":{"data":[{"canManage":true}]}}}
+            """);
+
+        try (var context = Mockito.mockStatic(JobContextUtil.class)) {
+            context.when(JobContextUtil::getUser).thenReturn(mockUser());
+            WebFileResourceImpl web = new WebFileResourceImpl(
+                new WebFileSourceResourceImpl(fileSourceService, fileSourceAuthService, null, null), files);
+            AppResourceScope receiver = new AppResourceScope("biz", "200", 200L);
+            var shared = web.listFileNode(NORMAL_USER, receiver, "biz", "200", FILE_SOURCE_ID, "/", null, 0, 10);
+            assertThat(shared.getData().getPageData().getData().get(0)).containsEntry("canManage", false);
+            verify(fileSourceAuthService).authViewFileSource(any(), argThat(scope -> scope.getAppId().equals(200L)),
+                eq(FILE_SOURCE_ID), isNull());
+            AppResourceScope owner = new AppResourceScope("biz", "100", APP_ID);
+            var own = web.listFileNode(NORMAL_USER, owner, "biz", "100", FILE_SOURCE_ID, "/", null, 0, 10);
+            assertThat(own.getData().getPageData().getData().get(0)).containsEntry("canManage", true);
+
+            ExecuteActionReq action = new ExecuteActionReq();
+            action.setActionCode("test");
+            HttpReq execute = mock(HttpReq.class);
+            when(requests.genExecuteActionReq(APP_ID, "test", null, worker, source)).thenReturn(execute);
+            when(http.post(execute)).thenReturn("""
+                {"success":true,"code":0,"data":true}
+                """);
+            assertThat(web.executeAction(NORMAL_USER, owner, "biz", "100", FILE_SOURCE_ID, action).getData()).isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("未指定当前业务、已关闭共享或已停用的外部文件源不可浏览")
+    void rejectSourcesOutsideShareScope() {
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        source.setAppId(200L);
+        source.setPublicFlag(true);
+        source.setSharedAppIdList(List.of(300L));
+        when(fileSourceAuthService.authViewFileSource(any(), any(), anyInt(), any()))
+            .thenReturn(AuthResult.pass(mockUser()));
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        assertThatThrownBy(() -> fileSourceService.getFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID))
+            .isInstanceOf(NotFoundException.class);
+
+        source.setPublicFlag(false);
+        source.setShareToAllApp(true);
+        source.setSharedAppIdList(List.of(APP_ID));
+        DispatchService dispatch = mock(DispatchService.class);
+        FileServiceImpl files = new FileServiceImpl(fileSourceService, dispatch, null, null);
+        assertThatThrownBy(() -> files.listFileNode(NORMAL_USER, APP_ID, FILE_SOURCE_ID,
+            "/", null, 0, 10)).isInstanceOf(NotFoundException.class);
+        source.setPublicFlag(true);
+        source.setEnable(false);
+        assertThatThrownBy(() -> fileSourceService.getVisibleFileSourceById(APP_ID, FILE_SOURCE_ID))
+            .isInstanceOf(NotFoundException.class);
+        Mockito.verifyNoInteractions(dispatch);
+    }
+
+    @Test
+    @DisplayName("共享接收业务即使管理鉴权通过也不能修改、删除或执行文件动作")
+    void sharingDoesNotGrantManagement() {
+        givenFileSourceManagePermission();
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        source.setAppId(200L);
+        source.setPublicFlag(true);
+        source.setShareToAllApp(true);
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        FileSourceDTO update = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        assertThatThrownBy(() -> fileSourceService.updateFileSourceById(mockUser(), APP_ID, update))
+            .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> fileSourceService.deleteFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID))
+            .isInstanceOf(NotFoundException.class);
+        verify(currentTenantFileSourceDAO, never()).updateFileSource(any());
+        verify(currentTenantFileSourceDAO, never()).deleteFileSourceById(any(), any());
+
+        DispatchService dispatch = mock(DispatchService.class);
+        FileServiceImpl files = new FileServiceImpl(fileSourceService, dispatch, null, null);
+        assertThatThrownBy(() -> files.executeAction(NORMAL_USER, APP_ID, FILE_SOURCE_ID,
+            new ExecuteActionReq())).isInstanceOf(NotFoundException.class);
+        Mockito.verifyNoInteractions(dispatch);
     }
 
     // ============================ save 场景 ============================
