@@ -482,15 +482,16 @@ CREATE TABLE `host`
     `ip_desc`         VARCHAR(2000)                DEFAULT NULL,
     `set_ids`         varchar(2048)                DEFAULT NULL,
     `module_ids`      varchar(2048)                DEFAULT NULL,
-    `cloud_area_id`   BIGINT(20) UNSIGNED NOT NULL,
+    `cloud_area_id`   BIGINT(20) UNSIGNED NULL DEFAULT NULL,
+    `cloud_id`        BIGINT(20) NULL DEFAULT NULL,
     `display_ip`      VARCHAR(1024)       NOT NULL,
     `os`              VARCHAR(512)                 DEFAULT '',
     `os_type`         VARCHAR(32)                  DEFAULT NULL,
     `module_type`     VARCHAR(64)                  DEFAULT '1',
     `is_agent_alive`  TINYINT(4) UNSIGNED          DEFAULT '1',
     PRIMARY KEY (`host_id`),
-    KEY `idx_app_ip_cloud_area_ip` (`app_id`, `ip`, `cloud_area_id`) USING BTREE,
-    KEY `idx_ip_cloud_area_id` (`ip`, `cloud_area_id`) USING BTREE
+    KEY `idx_app_ip_cloud_id` (`app_id`, `ip`, `cloud_id`) USING BTREE,
+    KEY `idx_ip_cloud_id` (`ip`, `cloud_id`) USING BTREE
 ) ENGINE = INNODB
   DEFAULT CHARSET = UTF8MB4;
 
