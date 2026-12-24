@@ -39,7 +39,7 @@ CREATE TABLE `application`
     `row_update_time`     DATETIME            NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `app_name`            VARCHAR(128)                 DEFAULT NULL,
     `maintainers`         VARCHAR(8192)                DEFAULT NULL,
-    `bk_supplier_account` VARCHAR(128)        NOT NULL DEFAULT '0',
+    `bk_supplier_account` VARCHAR(128)        NULL DEFAULT NULL,
     `app_type`            TINYINT(4)          NOT NULL DEFAULT '1',
     `sub_app_ids`         TEXT                         DEFAULT NULL,
     `timezone`            VARCHAR(128)                 DEFAULT 'Asia/Shanghai',
