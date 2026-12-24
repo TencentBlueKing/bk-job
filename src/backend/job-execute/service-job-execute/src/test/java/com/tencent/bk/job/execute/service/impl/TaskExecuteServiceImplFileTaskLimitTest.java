@@ -198,7 +198,7 @@ class TaskExecuteServiceImplFileTaskLimitTest {
         FastTaskDTO task = fastTask(true, 1, server(50000, 50000));
         assertEntryLimit(() -> service.executeFastTask(task), 2500000000L);
         when(jobExecuteConfig.getFileTaskMaxSourceFileEntriesPerTarget()).thenReturn(0);
-        assertTotalLimit(task);
+        assertTotalLimit(fastTask(true, 1, server(50000, 50000)));
     }
 
     @ParameterizedTest
@@ -217,7 +217,6 @@ class TaskExecuteServiceImplFileTaskLimitTest {
         file.setExecuteTarget(target);
         file.setAccount(account);
         file.setIgnoreError(false);
-        file.setTimeout(600);
         ServiceTaskStepDTO step = new ServiceTaskStepDTO();
         step.setId(1L);
         step.setType(TaskStepTypeEnum.FILE.getValue());
