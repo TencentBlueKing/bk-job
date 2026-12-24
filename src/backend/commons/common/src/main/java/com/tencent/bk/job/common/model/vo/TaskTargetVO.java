@@ -30,10 +30,13 @@ import com.tencent.bk.job.common.annotation.CompatibleImplementation;
 import com.tencent.bk.job.common.constant.CompatibleType;
 import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.exception.InvalidParamException;
+import com.tencent.bk.job.common.validation.NoXss;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+
+import jakarta.validation.constraints.Pattern;
 
 @Data
 @Schema(description = "执行目标")
@@ -42,6 +45,9 @@ import org.apache.commons.lang3.StringUtils;
 public class TaskTargetVO {
 
     @Schema(description = "全局变量名")
+    @NoXss(fieldName = "variable")
+    @Pattern(regexp = "(?:[a-zA-Z_][0-9a-zA-Z_]{0,29})?",
+        message = "{validation.constraints.InvalidGlobalVarName.message}")
     private String variable;
 
     @Schema(description = "主机节点信息, 版本升级之后作废")
