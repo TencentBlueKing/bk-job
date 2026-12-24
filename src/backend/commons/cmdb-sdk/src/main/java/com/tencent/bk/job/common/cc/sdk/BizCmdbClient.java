@@ -1191,7 +1191,8 @@ public class BizCmdbClient extends BaseCmdbApiClient implements IBizCmdbClient {
 
     @Override
     public List<CcObjAttributeDTO> getObjAttributeList(String objId) {
-        GetObjAttributeReq req = makeCmdbBaseReq(GetObjAttributeReq.class);
+        // #4146：查询模型属性时传入 bk_supplier_account 会导致 CMDB 返回的属性不全
+        GetObjAttributeReq req = new GetObjAttributeReq();
         req.setObjId(objId);
         EsbResp<List<CcObjAttributeDTO>> esbResp = requestCmdbApi(
             ApiGwType.ESB,
