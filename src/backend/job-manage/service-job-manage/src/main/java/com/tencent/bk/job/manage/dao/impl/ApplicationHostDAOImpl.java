@@ -910,8 +910,18 @@ public class ApplicationHostDAOImpl implements ApplicationHostDAO {
         checkHostId(applicationHostDTO);
         List<Condition> conditions = new ArrayList<>();
         conditions.add(TABLE.HOST_ID.eq(ULong.valueOf(applicationHostDTO.getHostId())));
-        conditions.add(TABLE.LAST_TIME.lessThan(applicationHostDTO.getLastTime()));
+        conditions.add(buildHostUpdateCondition(applicationHostDTO));
         return updateHostAttrsByConditions(applicationHostDTO, conditions);
+    }
+
+    private Condition buildHostUpdateCondition(ApplicationHostDTO host) {
+        Condition older = TABLE.LAST_TIME.lessThan(host.getLastTime());
+        if (host.getCloudAreaId() == null) {
+            return older;
+        }
+        // CMDB 迁移管控区时可能不更新 last_time，同一时间戳仅允许修复管控区差异。
+        Condition cloudAreaChanged = TABLE.CLOUD_ID.isNull().or(TABLE.CLOUD_ID.notEqual(host.getCloudAreaId()));
+        return older.or(TABLE.LAST_TIME.eq(host.getLastTime()).and(cloudAreaChanged));
     }
 
     private void checkHostId(ApplicationHostDTO applicationHostDTO) {
@@ -987,7 +997,7 @@ public class ApplicationHostDAOImpl implements ApplicationHostDAO {
             for (ApplicationHostDTO host : subList) {
                 List<Condition> conditions = new ArrayList<>();
                 conditions.add(TABLE.HOST_ID.eq(ULong.valueOf(host.getHostId())));
-                conditions.add(TABLE.LAST_TIME.lessThan(host.getLastTime()));
+                conditions.add(buildHostUpdateCondition(host));
                 queryList.add(buildQueryWithHostAndConditions(host, conditions));
             }
             int[] results = context.batch(queryList).execute();

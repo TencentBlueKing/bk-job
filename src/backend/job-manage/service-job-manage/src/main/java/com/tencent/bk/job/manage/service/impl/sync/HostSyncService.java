@@ -725,6 +725,9 @@ public class HostSyncService {
             watch.stop();
         } catch (Exception e) {
             log.error("Fail to batchUpdateHostsBeforeLastTime, try to update one by one", e);
+            if (watch.isRunning()) {
+                watch.stop();
+            }
             watch.start("updateHosts one by one");
             for (ApplicationHostDTO hostDTO : updateHostList) {
                 updateNum += tryToUpdateOneHost(hostDTO);

@@ -52,7 +52,7 @@ public interface HostService {
     int batchInsertHosts(List<ApplicationHostDTO> insertList);
 
     /**
-     * 批量更新主机（只更新时间戳比当前数据旧的）
+     * 批量更新主机（本地时间戳较旧，或时间戳相同但管控区不同）
      *
      * @param hostInfoList 主机信息
      * @return 成功更新的主机数量
@@ -60,7 +60,7 @@ public interface HostService {
     int batchUpdateHostsBeforeLastTime(List<ApplicationHostDTO> hostInfoList);
 
     /**
-     * 创建或更新主机（仅更新时间戳在当前数据之前的数据）
+     * 创建或更新主机（本地时间戳较旧，或时间戳相同但管控区不同）
      *
      * @param hostInfoDTO 主机信息
      * @return Pair<是否创建 ， 受影响主机数量>
@@ -70,7 +70,7 @@ public interface HostService {
     int updateHostAttrsByHostId(ApplicationHostDTO hostInfoDTO);
 
     /**
-     * 更新主机属性（仅更新时间戳在当前数据之前的数据）
+     * 更新主机属性（本地时间戳较旧，或时间戳相同但管控区不同）
      *
      * @param hostInfoDTO 主机信息
      * @return 成功更新的主机数量
