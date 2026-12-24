@@ -159,6 +159,11 @@ public interface CronJobDAO {
     boolean updateCronJobById(CronJobInfoDTO cronJob);
 
     /**
+     * 同步执行方案时只更新定时任务的变量和启停状态，变量列表为空时保留原值。
+     */
+    boolean updateVariableAndEnableById(CronJobInfoDTO cronJob);
+
+    /**
      * 根据 ID 和定时任务 ID 更新定时任务错误信息
      *
      * @param cronJobErrorInfo 定时任务错误信息
