@@ -189,7 +189,7 @@ class TaskExecuteServiceImplFileTaskLimitTest {
     @ValueSource(ints = {0, -1})
     void disablingEntryLimitLeavesTotalLimitActive(int limit) {
         when(jobExecuteConfig.getFileTaskMaxSourceFileEntriesPerTarget()).thenReturn(limit);
-        service.executeFastTask(fastTask(true, 1, local(201)));
+        service.executeFastTask(fastTask(true, 1, local(300)));
         assertTotalLimit(fastTask(true, 50000, local(50000)));
     }
 

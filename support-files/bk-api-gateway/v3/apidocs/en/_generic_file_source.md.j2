@@ -1,6 +1,6 @@
 ##### file_source
 
-> Each target can receive up to 200 source file entries by default (`job.execute.limit.fileTask.maxSourceFileEntriesPerTarget`). Sum paths across all sources, counting each path once per source host or container. Directories and wildcards each count as one path regardless of how many files they match.
+> The per-target source file entry limit is disabled by default. A suggested value is 200 (`job.execute.limit.fileTask.maxSourceFileEntriesPerTarget`). Sum paths across all sources, counting each path once per source host or container. Directories and wildcards each count as one path regardless of how many files they match.
 
 | Fields           | Type   | Required | Description                                                                                                                                                                                                                                                                                                            |
 |------------------|--------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

@@ -1319,7 +1319,7 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
                         new Object[]{totalSourceFileEntries, entryLimit});
                 }
                 Integer fileTasksMax = jobExecuteConfig.getFileTasksMax();
-                if (fileTasksMax != null && fileTasksMax > 0 && totalFileTaskSize > fileTasksMax) {
+                if (totalFileTaskSize > fileTasksMax) {
                     log.info("Reject large task|type:file|taskName:{}|appCode:{}|appId:{}|operator" +
                             ":{}|totalFileTaskSize:{}|maxAllowedSize:{}",
                         taskName, appCode, appId, operator, totalFileTaskSize, fileTasksMax);
