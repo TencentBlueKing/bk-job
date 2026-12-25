@@ -55,7 +55,7 @@ public interface GlobalSettingsService {
 
     Integer setHistoryExpireTime(String username, HistoryExpireReq req);
 
-    AccountNameRule getCurrentAccountNameRule(OSTypeEnum osType);
+    AccountNameRule getCurrentAccountNameRule(String tenantId, OSTypeEnum osType);
 
     AccountNameRulesWithDefaultVO getAccountNameRules();
 
