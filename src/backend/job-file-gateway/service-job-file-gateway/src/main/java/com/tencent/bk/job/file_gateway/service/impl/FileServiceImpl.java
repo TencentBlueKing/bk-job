@@ -84,7 +84,7 @@ public class FileServiceImpl implements FileService {
                                     Integer start, Integer pageSize) {
         if (name == null) name = "";
         final String finalName = name;
-        FileSourceDTO fileSourceDTO = fileSourceService.getFileSourceById(appId, fileSourceId);
+        FileSourceDTO fileSourceDTO = fileSourceService.getVisibleFileSourceById(appId, fileSourceId);
         FileWorkerDTO fileWorkerDTO = getFileWorker(fileSourceDTO, "listFileNode");
         if (fileWorkerDTO == null) {
             throw new InternalException(ErrorCode.CAN_NOT_FIND_AVAILABLE_FILE_WORKER);
