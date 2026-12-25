@@ -824,7 +824,7 @@ public class BizCmdbClient extends BaseCmdbApiClient implements IBizCmdbClient {
     private List<DynamicGroupHostPropDTO> convertToCcGroupHostPropList(List<CcHostInfoDTO> hostInfoList) {
         List<DynamicGroupHostPropDTO> ccGroupHostList = new ArrayList<>();
         for (CcHostInfoDTO ccHostInfo : hostInfoList) {
-            if (ccHostInfo.getCloudId() == null || ccHostInfo.getCloudId() < 0) {
+            if (ccHostInfo.getCloudId() == null) {
                 log.warn(
                     "host(id={},ip={}) does not have cloud area, ignore",
                     ccHostInfo.getHostId(),
