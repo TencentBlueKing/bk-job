@@ -71,6 +71,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -479,8 +481,9 @@ public class WebPublicScriptResourceImpl extends BaseWebScriptResource implement
         List<String> scriptIdList = req.getIdList();
         noResourceScopeAuthService.batchAuthResultManagePublicScript(user, scriptIdList).denyIfNoPermission();
 
-        batchPatchResourceTags(JobResourceTypeEnum.PUBLIC_SCRIPT, scriptIdList, req.getAddTagIdList(),
-            req.getDeleteTagIdList());
+        tagService.batchPatchResourceTags(user, PUBLIC_APP_ID,
+            Collections.singletonMap(JobResourceTypeEnum.PUBLIC_SCRIPT, new HashSet<>(scriptIdList)),
+            req.getAddTagIdList(), req.getDeleteTagIdList());
 
         return Response.buildSuccessResp(true);
     }

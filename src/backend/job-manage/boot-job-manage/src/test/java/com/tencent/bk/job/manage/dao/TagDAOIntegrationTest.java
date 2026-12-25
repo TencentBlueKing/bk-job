@@ -214,8 +214,11 @@ public class TagDAOIntegrationTest {
     @Test
     @DisplayName("删除标签")
     public void deleteTag() {
-        assertThat(tagDAO.deleteTagById(1L)).isEqualTo(true);
-        assertThat(tagDAO.deleteTagById(999999L)).isEqualTo(false);
+        assertThat(tagDAO.deleteTagById(2L, 1L)).isFalse();
+        assertThat(tagDAO.getTagById(1L, 1L)).isNotNull();
+        assertThat(tagDAO.deleteTagById(1L, 1L)).isTrue();
+        assertThat(tagDAO.getTagById(1L, 1L)).isNull();
+        assertThat(tagDAO.deleteTagById(1L, 999999L)).isFalse();
     }
 
     @Test

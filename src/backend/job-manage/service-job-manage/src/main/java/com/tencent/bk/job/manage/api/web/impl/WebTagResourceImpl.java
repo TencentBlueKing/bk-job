@@ -238,34 +238,21 @@ public class WebTagResourceImpl implements WebTagResource {
             return Response.buildValidateFailResp(validateResult);
         }
 
-        List<ResourceTagDTO> resourceTags = tagService.listResourceTagsByTagId(appResourceScope.getAppId(), tagId);
+        List<ResourceTagDTO> resourceTags = tagService.listResourceTagsForUpdate(appResourceScope.getAppId(), tagId);
         Map<JobResourceTypeEnum, Set<String>> resourceGroups = filterAndClassifyResources(
             tagBatchUpdateReq.getResourceTypeList(), resourceTags);
         if (resourceGroups.isEmpty()) {
             return Response.buildSuccessResp(null);
         }
 
-        AuthResult authResult = checkTagRelatedResourcesUpdatePermission(JobContextUtil.getUser(),
-            appResourceScope, resourceGroups);
+        User user = JobContextUtil.getUser();
+        AuthResult authResult = checkTagRelatedResourcesUpdatePermission(user, appResourceScope, resourceGroups);
         if (!authResult.isPass()) {
             throw new PermissionDeniedException(authResult);
         }
 
-        List<ResourceTagDTO> addResourceTags = new ArrayList<>();
-        List<ResourceTagDTO> deleteResourceTags = new ArrayList<>();
-        resourceGroups.forEach((resourceType, resourceIds) -> {
-            if (CollectionUtils.isNotEmpty(tagBatchUpdateReq.getAddTagIdList())) {
-                resourceIds.forEach(resourceId -> tagBatchUpdateReq.getAddTagIdList()
-                    .forEach(addTagId -> addResourceTags.add(
-                        new ResourceTagDTO(resourceType.getValue(), resourceId, addTagId))));
-            }
-            if (CollectionUtils.isNotEmpty(tagBatchUpdateReq.getDeleteTagIdList())) {
-                resourceIds.forEach(resourceId -> tagBatchUpdateReq.getDeleteTagIdList()
-                    .forEach(deleteTagId -> deleteResourceTags.add(
-                        new ResourceTagDTO(resourceType.getValue(), resourceId, deleteTagId))));
-            }
-            tagService.batchPatchResourceTags(addResourceTags, deleteResourceTags);
-        });
+        tagService.batchPatchResourceTags(user, appResourceScope.getAppId(), resourceGroups,
+            tagBatchUpdateReq.getAddTagIdList(), tagBatchUpdateReq.getDeleteTagIdList());
 
         return Response.buildSuccessResp(null);
     }

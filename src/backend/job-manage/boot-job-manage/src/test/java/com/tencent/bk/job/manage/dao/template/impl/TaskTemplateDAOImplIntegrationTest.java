@@ -42,12 +42,14 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * @since 11/10/2019 21:37
@@ -335,6 +337,13 @@ class TaskTemplateDAOImplIntegrationTest {
         assertThat(updatedTemplate.getCreateTime()).isEqualTo(TEMPLATE_INFO_1.getCreateTime());
         assertThat(updatedTemplate.getLastModifyUser()).isEqualTo(TEMPLATE_INFO_1.getLastModifyUser());
         assertThat(updatedTemplate.getLastModifyTime()).isEqualTo(TEMPLATE_INFO_1.getLastModifyTime());
+    }
+
+    @Test
+    void listActiveTemplateOwners() {
+        List<TaskTemplateInfoDTO> templates = taskTemplateDAO.listTaskTemplateBasicInfoByIds(List.of(1L, 7L, 9L, 99L));
+        assertThat(templates).extracting(TaskTemplateInfoDTO::getId, TaskTemplateInfoDTO::getAppId)
+            .containsExactlyInAnyOrder(tuple(1L, 1000L), tuple(7L, 2000L));
     }
 
     @Test
