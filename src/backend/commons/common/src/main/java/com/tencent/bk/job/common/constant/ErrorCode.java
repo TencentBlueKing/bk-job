@@ -441,6 +441,8 @@ public class ErrorCode {
     public static final int CALLBACK_URL_WHITELIST_INVALID_BASE_URL = 1244038;
     // 回调地址白名单 baseUrl 已存在
     public static final int CALLBACK_URL_WHITELIST_ALREADY_EXISTS = 1244039;
+    // 单目标源文件条目数超限
+    public static final int FILE_TASK_SOURCE_FILES_EXCEEDS_LIMIT = 1244040;
     // 作业执行 end
 
     // 定时作业 start
