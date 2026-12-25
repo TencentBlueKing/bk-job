@@ -2675,15 +2675,13 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
 
     private void checkConfirmUser(TaskInstanceDTO taskInstance, StepInstanceDTO stepInstance,
                                   String operator) throws ServiceException {
-        // 人工确认步骤，需要判断操作者
-        // 判断指定确认人
+        // 指定人员和角色命中任一项即可确认
         if (CollectionUtils.isNotEmpty(stepInstance.getConfirmUsers())
             && stepInstance.getConfirmUsers().contains(operator)) {
             return;
         }
 
-        // 判断确认角色
-        if (stepInstance.getConfirmRoles() != null && !stepInstance.getConfirmRoles().isEmpty()) {
+        if (CollectionUtils.isNotEmpty(stepInstance.getConfirmRoles())) {
             if (stepInstance.getConfirmRoles().contains(JobRoleEnum.JOB_RESOURCE_TRIGGER_USER.name())
                 && taskInstance.getOperator().equals(operator)) {
                 return;
@@ -2691,14 +2689,14 @@ public class TaskExecuteServiceImpl implements TaskExecuteService {
 
             Set<String> confirmCmdbRoleUsers = getCmdbRoleUsers(taskInstance.getAppId(), operator,
                 String.valueOf(taskInstance.getPlanId()), stepInstance.getConfirmRoles());
-            if (CollectionUtils.isEmpty(confirmCmdbRoleUsers) || !confirmCmdbRoleUsers.contains(operator)) {
-                log.warn("Confirm user is invalid, allowed confirmUsers: {}, confirmCmdbRoleUsers : {}, " +
-                        "taskTrigger: {}, operator: {}",
-                    stepInstance.getConfirmUsers(), confirmCmdbRoleUsers, taskInstance.getOperator(), operator);
-                throw new FailedPreconditionException(ErrorCode.NOT_IN_CONFIRM_USER_LIST);
+            if (confirmCmdbRoleUsers.contains(operator)) {
+                return;
             }
         }
 
+        log.warn("Invalid confirm user, taskInstanceId: {}, stepInstanceId: {}, operator: {}",
+            taskInstance.getId(), stepInstance.getId(), operator);
+        throw new FailedPreconditionException(ErrorCode.NOT_IN_CONFIRM_USER_LIST);
     }
 
     private Set<String> getCmdbRoleUsers(Long appId,
