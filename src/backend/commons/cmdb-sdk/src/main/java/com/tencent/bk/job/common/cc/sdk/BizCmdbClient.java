@@ -110,7 +110,6 @@ import com.tencent.bk.job.common.constant.KubeTopoNodeTypeEnum;
 import com.tencent.bk.job.common.constant.ResourceScopeTypeEnum;
 import com.tencent.bk.job.common.esb.config.AppProperties;
 import com.tencent.bk.job.common.esb.config.BkApiGatewayProperties;
-import com.tencent.bk.job.common.esb.model.EsbReq;
 import com.tencent.bk.job.common.esb.model.EsbResp;
 import com.tencent.bk.job.common.exception.InternalCmdbException;
 import com.tencent.bk.job.common.exception.InternalException;
@@ -292,7 +291,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
     }
 
     public InstanceTopologyDTO getBriefCacheTopo(String tenantId, long bizId) {
-        GetBriefCacheTopoReq req = makeCmdbBaseReq(GetBriefCacheTopoReq.class);
+        GetBriefCacheTopoReq req = new GetBriefCacheTopoReq();
         req.setBizId(bizId);
         String uri = GET_BIZ_BRIEF_CACHE_TOPO.replace("{bk_biz_id}", String.valueOf(bizId));
         EsbResp<BriefTopologyDTO> esbResp = requestCmdbApi(
@@ -308,7 +307,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
     }
 
     public InstanceTopologyDTO getBizInstTopologyWithoutInternalTopoFromCMDB(String tenantId, long bizId) {
-        GetBizInstTopoReq req = makeCmdbBaseReq(GetBizInstTopoReq.class);
+        GetBizInstTopoReq req = new GetBizInstTopoReq();
         req.setBizId(bizId);
         String uri = SEARCH_BIZ_INST_TOPO.replace("{bk_biz_id}", String.valueOf(bizId));
         EsbResp<List<InstanceTopologyDTO>> esbResp = requestCmdbApi(
@@ -364,9 +363,9 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
     }
 
     public InstanceTopologyDTO getBizInternalModuleFromCMDB(String tenantId, long bizId) {
-        GetBizInternalModuleReq req = makeCmdbBaseReq(GetBizInternalModuleReq.class);
+        GetBizInternalModuleReq req = new GetBizInternalModuleReq();
         req.setBizId(bizId);
-        String uri = GET_BIZ_INTERNAL_MODULE.replace("{bk_supplier_account}", req.getBkSupplierAccount());
+        String uri = GET_BIZ_INTERNAL_MODULE.replace("{bk_supplier_account}", cmdbSupplierAccount);
         uri = uri.replace("{bk_biz_id}", String.valueOf(bizId));
         EsbResp<GetBizInternalModuleResult> esbResp = requestCmdbApi(
             tenantId,
@@ -500,7 +499,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     private FindModuleHostRelationReq genFindModuleHostRelationReq(long bizId, List<Long> moduleIdList, int start,
                                                                    int limit) {
-        FindModuleHostRelationReq req = makeCmdbBaseReq(FindModuleHostRelationReq.class);
+        FindModuleHostRelationReq req = new FindModuleHostRelationReq();
         req.setBizId(bizId);
         req.setModuleIdList(moduleIdList);
         Page page = new Page(start, limit);
@@ -712,10 +711,10 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         boolean isLastPage = false;
         String orderField = "bk_biz_id";
         while (!isLastPage) {
-            GetAppReq req = makeCmdbBaseReq(GetAppReq.class);
+            GetAppReq req = new GetAppReq();
             Page page = new Page(start, limit, orderField);
             req.setPage(page);
-            String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", req.getBkSupplierAccount());
+            String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", cmdbSupplierAccount);
             EsbResp<SearchAppResult> esbResp = requestCmdbApi(
                 tenantId,
                 HttpMethodEnum.POST,
@@ -736,7 +735,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
                     if (businessInfo.getDeFault() == 0) {
                         ApplicationDTO applicationDTO = convertToAppInfo(
                             tenantId,
-                            req.getBkSupplierAccount(),
+                            cmdbSupplierAccount,
                             businessInfo
                         );
                         appList.add(applicationDTO);
@@ -782,7 +781,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<ApplicationDTO> listBizAppByIds(String tenantId, List<Long> bizIds) {
-        GetAppReq req = makeCmdbBaseReq(GetAppReq.class);
+        GetAppReq req = new GetAppReq();
         // in查询filter
         BizFilter filter = new BizFilter();
         Rule rule = new Rule();
@@ -793,7 +792,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         filter.setCondition(BizFilter.CONDITION_AND);
         req.setBizFilter(filter);
 
-        String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", req.getBkSupplierAccount());
+        String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", cmdbSupplierAccount);
         EsbResp<SearchAppResult> esbResp = requestCmdbApi(
             tenantId,
             HttpMethodEnum.POST,
@@ -812,12 +811,12 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
             log.info("Query biz from cmdb through bizIds, return data is null, bizIdz={}", bizIds);
             return new ArrayList<>();
         }
-        return convertToAppInfoList(req.getBkSupplierAccount(), businessInfos);
+        return convertToAppInfoList(cmdbSupplierAccount, businessInfos);
     }
 
     @Override
     public List<CcDynamicGroupDTO> getDynamicGroupList(String tenantId, long bizId) {
-        SearchHostDynamicGroupReq req = makeCmdbBaseReq(SearchHostDynamicGroupReq.class);
+        SearchHostDynamicGroupReq req = new SearchHostDynamicGroupReq();
         req.setBizId(bizId);
         int start = 0;
         int limit = 200;
@@ -879,7 +878,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<DynamicGroupHostPropDTO> getDynamicGroupIp(String tenantId, long bizId, String groupId) {
-        ExecuteDynamicGroupReq req = makeCmdbBaseReq(ExecuteDynamicGroupReq.class);
+        ExecuteDynamicGroupReq req = new ExecuteDynamicGroupReq();
         req.setBizId(bizId);
         req.setGroupId(groupId);
         int limit = 200;
@@ -961,7 +960,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         int limit = 200;
         int start = 0;
         while (!isLastPage) {
-            GetCloudAreaInfoReq req = makeCmdbBaseReq(GetCloudAreaInfoReq.class);
+            GetCloudAreaInfoReq req = new GetCloudAreaInfoReq();
             Page page = new Page(start, limit, null);
             req.setPage(page);
             if (fieldConditions != null && !fieldConditions.isEmpty()) {
@@ -1005,7 +1004,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
      */
     @Override
     public List<HostBizRelationDTO> findHostBizRelations(String tenantId, List<Long> hostIdList) {
-        FindHostBizRelationsReq req = makeCmdbBaseReq(FindHostBizRelationsReq.class);
+        FindHostBizRelationsReq req = new FindHostBizRelationsReq();
         req.setHostIdList(hostIdList);
         EsbResp<List<HostBizRelationDTO>> esbResp = requestCmdbApi(
             tenantId,
@@ -1028,7 +1027,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         if (CollectionUtils.isEmpty(cloudIps)) {
             return Collections.emptyList();
         }
-        ListHostsWithoutBizReq req = makeCmdbBaseReq(ListHostsWithoutBizReq.class);
+        ListHostsWithoutBizReq req = new ListHostsWithoutBizReq();
         PropertyFilterDTO condition = new PropertyFilterDTO();
         condition.setCondition(RuleConditionEnum.OR.getCondition());
         Map<Long, List<String>> hostGroups = groupHostsByBkCloudId(cloudIps);
@@ -1049,7 +1048,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         if (CollectionUtils.isEmpty(cloudIpv6s)) {
             return Collections.emptyList();
         }
-        ListHostsWithoutBizReq req = makeCmdbBaseReq(ListHostsWithoutBizReq.class);
+        ListHostsWithoutBizReq req = new ListHostsWithoutBizReq();
         PropertyFilterDTO condition = new PropertyFilterDTO();
         condition.setCondition(RuleConditionEnum.OR.getCondition());
         Map<Long, List<String>> hostGroups = groupHostsByBkCloudId(cloudIpv6s);
@@ -1159,7 +1158,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
             return Collections.emptyList();
         }
 
-        ListHostsWithoutBizReq req = makeCmdbBaseReq(ListHostsWithoutBizReq.class);
+        ListHostsWithoutBizReq req = new ListHostsWithoutBizReq();
         PropertyFilterDTO condition = new PropertyFilterDTO();
         condition.setCondition(RuleConditionEnum.AND.getCondition());
         condition.addRule(BaseRuleDTO.in("bk_host_id", hostIds));
@@ -1186,13 +1185,16 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public Set<String> listUsersByRole(String tenantId, Long bizId, String role) {
+        if ("bk_supplier_account".equals(role)) {
+            return Collections.emptySet();
+        }
         CountInfo<Map<String, Object>> searchResult;
-        GetAppReq req = makeCmdbBaseReq(GetAppReq.class);
+        GetAppReq req = new GetAppReq();
         Map<String, Object> condition = new HashMap<>();
         condition.put("bk_biz_id", bizId);
         req.setCondition(condition);
         req.setFields(Collections.singletonList(role));
-        String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", req.getBkSupplierAccount());
+        String uri = SEARCH_BUSINESS.replace("{bk_supplier_account}", cmdbSupplierAccount);
         EsbResp<CountInfo<Map<String, Object>>> esbResp = requestCmdbApi(
             tenantId,
             HttpMethodEnum.POST,
@@ -1288,7 +1290,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<InstanceTopologyDTO> getTopoInstancePath(GetTopoNodePathReq getTopoNodePathReq) {
-        GetTopoNodePathReq req = makeCmdbBaseReq(GetTopoNodePathReq.class);
+        GetTopoNodePathReq req = new GetTopoNodePathReq();
 
         // 由于cmdb传入业务节点(topo根节点)会报错，所以job自己处理
         List<InstanceTopologyDTO> nonAppNodes = new ArrayList<>();
@@ -1351,7 +1353,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public ResourceWatchResult<HostEventDetail> getHostEvents(String tenantId, Long startTime, String cursor) {
-        ResourceWatchReq req = makeCmdbBaseReq(ResourceWatchReq.class);
+        ResourceWatchReq req = new ResourceWatchReq();
         req.setFields(Arrays.asList("bk_host_id", "bk_host_innerip", "bk_host_innerip_v6", "bk_agent_id",
             "bk_host_name", "bk_os_name", "bk_os_type", "bk_cloud_id", "bk_cloud_vendor", "last_time"));
         req.setResource("host");
@@ -1375,7 +1377,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
     public ResourceWatchResult<HostRelationEventDetail> getHostRelationEvents(String tenantId,
                                                                               Long startTime,
                                                                               String cursor) {
-        ResourceWatchReq req = makeCmdbBaseReq(ResourceWatchReq.class);
+        ResourceWatchReq req = new ResourceWatchReq();
         req.setFields(Arrays.asList("bk_host_id", "bk_biz_id", "bk_set_id", "bk_module_id", "last_time"));
         req.setResource("host_relation");
         req.setCursor(cursor);
@@ -1396,9 +1398,8 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public ResourceWatchResult<BizEventDetail> getBizEvents(String tenantId, Long startTime, String cursor) {
-        ResourceWatchReq req = makeCmdbBaseReq(ResourceWatchReq.class);
-        req.setFields(Arrays.asList("bk_biz_id", "bk_biz_name", "bk_supplier_account",
-            "time_zone", "language", "default"));
+        ResourceWatchReq req = new ResourceWatchReq();
+        req.setFields(Arrays.asList("bk_biz_id", "bk_biz_name", "time_zone", "language", "default"));
         req.setResource("biz");
         req.setCursor(cursor);
         req.setStartTime(startTime);
@@ -1453,7 +1454,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
      */
     @Override
     public KubeTopologyDTO getBizKubeCacheTopo(long bizId) {
-        GetBizKubeCacheTopoReq req = makeCmdbBaseReq(GetBizKubeCacheTopoReq.class);
+        GetBizKubeCacheTopoReq req = new GetBizKubeCacheTopoReq();
         req.setBizId(bizId);
 
         EsbResp<KubeTopologyDTO> esbResp = requestCmdbApiUseContextTenantId(
@@ -1480,7 +1481,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     private PageData<ContainerDetailDTO> listPageKubeContainerByTopo(ListKubeContainerByTopoReq req,
                                                                      boolean withCount) {
-        setSupplierAccount(req);
         req.setContainerFields(ContainerDTO.Fields.ALL);
         req.setPodFields(PodDTO.Fields.ALL);
 
@@ -1516,7 +1516,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<ContainerDetailDTO> listKubeContainerByTopo(ListKubeContainerByTopoReq req) {
-        setSupplierAccount(req);
         req.setContainerFields(ContainerDTO.Fields.ALL);
         req.setPodFields(PodDTO.Fields.ALL);
         // 根据容器 ID 升序排列返回的数据，避免由于分页查询期间数据变更导致返回数据重复或者遗漏
@@ -1540,7 +1539,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
      * 根据数据总量自动选择最优的分页策略（浅层区 offset 并行 / 中层区 keyset 段间并行 / 深层区 keyset 串行），
      * 替代原来的串行 keyset 分页查询，大幅提升大数据量场景下的查询性能。
      *
-     * @param req 容器拓扑查询请求（已设置好 supplierAccount、containerFields、podFields、page）
+     * @param req 容器拓扑查询请求（已设置好 containerFields、podFields、page）
      * @return 全量容器列表
      */
     private List<ContainerDetailDTO> tieredPageListKubeContainerByTopo(ListKubeContainerByTopoReq req) {
@@ -1593,7 +1592,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
      */
     private ListKubeContainerByTopoReq copyListKubeContainerByTopoReq(ListKubeContainerByTopoReq req) {
         ListKubeContainerByTopoReq newReq = new ListKubeContainerByTopoReq();
-        newReq.setBkSupplierAccount(req.getBkSupplierAccount());
         newReq.setBizId(req.getBizId());
         newReq.setNodeIdList(req.getNodeIdList());
         newReq.setContainerFilter(req.getContainerFilter());
@@ -1610,7 +1608,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
             CollectionUtil.partitionCollection(req.getNodeIdList(), 200);
         nodeIDListBatches.forEach(nodeIDListBatch -> {
             ListKubeContainerByTopoReq newReq = new ListKubeContainerByTopoReq();
-            newReq.setBkSupplierAccount(req.getBkSupplierAccount());
             newReq.setBizId(req.getBizId());
             newReq.setNodeIdList(nodeIDListBatch);
             newReq.setContainerFilter(req.getContainerFilter());
@@ -1632,7 +1629,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         nextPageReq.setNodeIdList(originReq.getNodeIdList());
         nextPageReq.setPodFilter(originReq.getPodFilter());
         nextPageReq.setBizId(originReq.getBizId());
-        nextPageReq.setBkSupplierAccount(originReq.getBkSupplierAccount());
         nextPageReq.setPodFields(originReq.getPodFields());
         nextPageReq.setContainerFields(originReq.getContainerFields());
 
@@ -1642,14 +1638,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         nextPageReq.setContainerFilter(rewriteContainerPropertyFilter);
 
         return nextPageReq;
-    }
-
-    private void setSupplierAccount(EsbReq esbReq) {
-        if (StringUtils.isEmpty(cmdbSupplierAccount)) {
-            esbReq.setBkSupplierAccount("0");
-        } else {
-            esbReq.setBkSupplierAccount(cmdbSupplierAccount);
-        }
     }
 
     /**
@@ -1692,7 +1680,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
             containerFieldValueBatches,
             10,
             containerFieldValueBatch -> {
-                ListKubeContainerByTopoReq req = makeCmdbBaseReq(ListKubeContainerByTopoReq.class);
+                ListKubeContainerByTopoReq req = new ListKubeContainerByTopoReq();
 
                 // 查询条件
                 req.setBizId(bizId);
@@ -1719,7 +1707,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<KubeClusterDTO> listKubeClusters(KubeClusterQuery query) {
-        ListKubeClusterReq req = makeCmdbBaseReq(ListKubeClusterReq.class);
+        ListKubeClusterReq req = new ListKubeClusterReq();
 
         // 查询条件
         req.setBizId(query.getBizId());
@@ -1772,7 +1760,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         nextPageReq.setPage(originReq.getPage());
         nextPageReq.setBizId(originReq.getBizId());
         nextPageReq.setFields(originReq.getFields());
-        nextPageReq.setBkSupplierAccount(originReq.getBkSupplierAccount());
 
         // 添加 cluster ID 作为分页查询 offset 条件
         PropertyFilterDTO rewritePropertyFilter = addRuleThenReCreate(originReq.getFilter(),
@@ -1785,8 +1772,8 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
     private <R> PageData<R> listPage(CmdbPageReq req,
                                      boolean withCount,
                                      Function<CmdbPageReq, EsbResp<BaseCcSearchResult<R>>> query) {
-        setSupplierAccount(req);
-
+        // 分页请求可能由调用方构造，不向 CMDB 透传供应商账号。
+        req.setBkSupplierAccount(null);
         Page originPage = req.getPage();
         long count = 0;
         if (withCount) {
@@ -1806,7 +1793,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<KubeNamespaceDTO> listKubeNamespaces(NamespaceQuery query) {
-        ListKubeNamespaceReq req = makeCmdbBaseReq(ListKubeNamespaceReq.class);
+        ListKubeNamespaceReq req = new ListKubeNamespaceReq();
 
         // 查询条件
         req.setBizId(query.getBizId());
@@ -1862,7 +1849,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         nextPageReq.setPage(originReq.getPage());
         nextPageReq.setBizId(originReq.getBizId());
         nextPageReq.setFields(originReq.getFields());
-        nextPageReq.setBkSupplierAccount(originReq.getBkSupplierAccount());
 
         // 添加 namespace ID 作为分页查询 offset 条件
         PropertyFilterDTO rewritePropertyFilter = addRuleThenReCreate(originReq.getFilter(),
@@ -1874,7 +1860,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
 
     @Override
     public List<KubeWorkloadDTO> listKubeWorkloads(WorkloadQuery query) {
-        ListKubeWorkloadReq req = makeCmdbBaseReq(ListKubeWorkloadReq.class);
+        ListKubeWorkloadReq req = new ListKubeWorkloadReq();
 
         // 查询条件
         req.setBizId(query.getBizId());
@@ -1938,7 +1924,6 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
                                                                  long lastIdForCurrentPage) {
         ListKubeWorkloadReq nextPageReq = new ListKubeWorkloadReq();
         nextPageReq.setPage(originReq.getPage());
-        nextPageReq.setBkSupplierAccount(originReq.getBkSupplierAccount());
         nextPageReq.setKind(originReq.getKind());
         nextPageReq.setBizId(originReq.getBizId());
         nextPageReq.setFields(originReq.getFields());
@@ -1982,7 +1967,7 @@ public class BizCmdbClient extends BaseCmdbClient implements IBizCmdbClient {
         int start = req.getStart() == null ? 0 : req.getStart();
         int pageSize = req.getPageSize() == null ? CMDB_CONTAINER_QUERY_PAGE_SIZE : req.getPageSize();
 
-        ListKubeContainerByTopoReq topoReq = makeCmdbBaseReq(ListKubeContainerByTopoReq.class);
+        ListKubeContainerByTopoReq topoReq = new ListKubeContainerByTopoReq();
         topoReq.setBizId(bizId);
 
         if (filter != null && filter.hasKubeNodeFilter()) {

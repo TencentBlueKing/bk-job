@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.manage.background.event.cmdb.handler.factory;
 
+import com.tencent.bk.job.common.cc.config.CmdbConfig;
 import com.tencent.bk.job.common.cc.model.result.BizEventDetail;
 import com.tencent.bk.job.common.cc.model.result.BizSetEventDetail;
 import com.tencent.bk.job.common.cc.model.result.BizSetRelationEventDetail;
@@ -96,6 +97,7 @@ public class EventHandlerFactory {
      * Job-Manage服务相关配置
      */
     private final JobManageConfig jobManageConfig;
+    private final CmdbConfig cmdbConfig;
 
     /**
      * 缓存Map<租户ID，业务事件处理器>
@@ -134,7 +136,8 @@ public class EventHandlerFactory {
                                HostCache hostCache,
                                @Qualifier(GseConfig.MANAGE_BEAN_AGENT_STATE_CLIENT)
                                AgentStateClient agentStateClient,
-                               JobManageConfig jobManageConfig) {
+                               JobManageConfig jobManageConfig,
+                               CmdbConfig cmdbConfig) {
         this.tracer = tracer;
         this.cmdbEventSampler = cmdbEventSampler;
         this.bizCmdbClient = bizCmdbClient;
@@ -144,6 +147,7 @@ public class EventHandlerFactory {
         this.hostCache = hostCache;
         this.agentStateClient = agentStateClient;
         this.jobManageConfig = jobManageConfig;
+        this.cmdbConfig = cmdbConfig;
     }
 
     /**
@@ -155,7 +159,9 @@ public class EventHandlerFactory {
     public CmdbEventHandler<BizEventDetail> getOrCreateBizEventHandler(String tenantId) {
         return bizEventHandlerMap.computeIfAbsent(
             tenantId,
-            (inputTenantId) -> new BizEventHandler(applicationService, inputTenantId)
+            (inputTenantId) -> new BizEventHandler(
+                applicationService, inputTenantId, cmdbConfig.getDefaultSupplierAccount()
+            )
         );
     }
 
@@ -168,7 +174,9 @@ public class EventHandlerFactory {
     public CmdbEventHandler<BizSetEventDetail> getOrCreateBizSetEventHandler(String tenantId) {
         return bizSetEventHandlerMap.computeIfAbsent(
             tenantId,
-            (inputTenantId) -> new BizSetEventHandler(applicationService, inputTenantId)
+            (inputTenantId) -> new BizSetEventHandler(
+                applicationService, inputTenantId, cmdbConfig.getDefaultSupplierAccount()
+            )
         );
     }
 

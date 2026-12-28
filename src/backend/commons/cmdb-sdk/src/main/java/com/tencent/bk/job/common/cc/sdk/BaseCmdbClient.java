@@ -170,11 +170,6 @@ public class BaseCmdbClient extends BkApiV1Client {
         return HttpHelperFactory.getLongRetryableHttpHelper(sslVerifyEnabled);
     }
 
-
-    protected <T extends EsbReq> T makeCmdbBaseReq(Class<T> reqClass) {
-        return EsbReq.buildRequest(reqClass, cmdbSupplierAccount);
-    }
-
     protected <R> EsbResp<R> requestCmdbApiUseContextTenantId(HttpMethodEnum method,
                                                               String uriTpl,
                                                               String uri,
