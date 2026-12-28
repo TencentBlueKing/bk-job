@@ -25,6 +25,7 @@
 package com.tencent.bk.job.file_gateway.api.remote;
 
 import com.tencent.bk.job.common.model.Response;
+import com.tencent.bk.job.common.security.exception.ServiceNoAuthException;
 import com.tencent.bk.job.file_gateway.model.dto.FileTaskProgressDTO;
 import com.tencent.bk.job.file_gateway.model.dto.FileWorkerDTO;
 import com.tencent.bk.job.file_gateway.model.req.inner.ConnectivityCheckReq;
@@ -35,9 +36,14 @@ import com.tencent.bk.job.file_gateway.model.resp.inner.ConnectivityCheckResult;
 import com.tencent.bk.job.file_gateway.service.FileSourceTaskService;
 import com.tencent.bk.job.file_gateway.service.FileWorkerService;
 import com.tencent.bk.job.file_gateway.service.WorkerConnectivityService;
+import com.tencent.bk.job.file_gateway.service.WorkerHeartbeatValidator;
 import com.tencent.bk.job.file_gateway.service.dispatch.ReDispatchService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -51,21 +57,33 @@ public class RemoteFileWorkerResourceImpl implements RemoteFileWorkerResource {
     private final FileSourceTaskService fileSourceTaskService;
     private final ReDispatchService reDispatchService;
     private final WorkerConnectivityService workerConnectivityService;
+    private final WorkerHeartbeatValidator heartbeatValidator;
+    private final HttpServletRequest request;
 
     @Autowired
     public RemoteFileWorkerResourceImpl(FileWorkerService fileWorkerService,
                                         FileSourceTaskService fileSourceTaskService,
                                         ReDispatchService reDispatchService,
-                                        WorkerConnectivityService workerConnectivityService) {
+                                        WorkerConnectivityService workerConnectivityService,
+                                        WorkerHeartbeatValidator heartbeatValidator,
+                                        HttpServletRequest request) {
         this.fileWorkerService = fileWorkerService;
         this.fileSourceTaskService = fileSourceTaskService;
         this.reDispatchService = reDispatchService;
         this.workerConnectivityService = workerConnectivityService;
+        this.heartbeatValidator = heartbeatValidator;
+        this.request = request;
+    }
+
+    @ExceptionHandler(ServiceNoAuthException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public void rejectWorker() {
+        log.debug("Worker access denied, peer={}", request.getRemoteAddr());
     }
 
     @Override
     public Response<Long> heartBeat(HeartBeatReq heartBeatReq) {
-        log.info("Input=(heartBeatReq={})", heartBeatReq.toString());
+        heartbeatValidator.validate(heartBeatReq, request.getRemoteAddr());
         return Response.buildSuccessResp(fileWorkerService.heartBeat(FileWorkerDTO.fromReq(heartBeatReq)));
     }
 

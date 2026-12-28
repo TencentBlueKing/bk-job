@@ -73,6 +73,11 @@ data:
             readTimeout: 20000
     job:
       file-gateway:
+        worker-access:
+          namespace: {{ .Release.Namespace | quote }}
+          cluster-domain: {{ .Values.clusterDomain | trimSuffix "." | quote }}
+          stateful-set: {{ include "common.names.fullname" . }}-file-worker
+          port: {{ .Values.fileWorkerConfig.containerPort }}
         reDispatch:
           {{- toYaml .Values.fileGatewayConfig.reDispatch | nindent 10 }}
         worker-tags:
