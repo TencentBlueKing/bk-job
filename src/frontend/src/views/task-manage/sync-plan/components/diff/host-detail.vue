@@ -84,6 +84,10 @@
 
   import I18n from '@/i18n';
 
+  import {
+    getHostId,
+  } from '../utils';
+
   export default {
     name: 'StepViewGlobalVariable',
     components: {
@@ -191,16 +195,16 @@
         // 对比主机
         const hostDiffMap = {};
         const hostList = [];
-        const genHostId = host => `${host.cloudArea.id}_${host.ip}`;
         templateValue.hostList.forEach((host) => {
-          hostDiffMap[genHostId(host)] = 'new';
+          hostDiffMap[getHostId(host)] = 'new';
           hostList.push(host);
         });
         planValue.hostList.forEach((host) => {
-          if (hostDiffMap[genHostId(host)]) {
-            hostDiffMap[genHostId(host)] = 'normal';
+          const hostId = getHostId(host);
+          if (hostDiffMap[hostId]) {
+            hostDiffMap[hostId] = 'normal';
           } else {
-            hostDiffMap[genHostId(host)] = 'delete';
+            hostDiffMap[hostId] = 'delete';
             hostList.push(host);
           }
         });

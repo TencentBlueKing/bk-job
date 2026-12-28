@@ -116,6 +116,9 @@
   import SourceFileVO from '@domain/variable-object/source-file';
 
   import {
+    normalizeDiffValue,
+  } from '../../../utils';
+  import {
     findStep,
   } from '../../common/utils';
 
@@ -236,7 +239,8 @@
           ];
           const result = {};
           keys.forEach((key) => {
-            result[key] = JSON.stringify(pre[key]) === JSON.stringify(last[key]) ? '' : 'changed';
+            const replacer = key === 'host' ? normalizeDiffValue : undefined;
+            result[key] = JSON.stringify(pre[key], replacer) === JSON.stringify(last[key], replacer) ? '' : 'changed';
           });
           return result;
         };

@@ -37,6 +37,18 @@ const createRealIdToIndex = (target, start, end) => {
   return stack;
 };
 
+export const getHostId = host => host?.hostId?.toString() ?? null;
+
+export const normalizeDiffValue = (key, value) => {
+  if (key !== 'executeObjectsInfo' || !Array.isArray(value?.hostList)) {
+    return value;
+  }
+  return {
+    ...value,
+    hostList: value.hostList.map(getHostId),
+  };
+};
+
 const isValueEqual = (pre, next) => {
   if (_.isArray(pre)) {
     if (pre.length !== next.length) {
@@ -56,7 +68,7 @@ const isValueEqual = (pre, next) => {
       if (key === 'id') {
         continue;
       }
-      if (!isValueEqual(pre[key], next[key])) {
+      if (!isValueEqual(normalizeDiffValue(key, pre[key]), normalizeDiffValue(key, next[key]))) {
         return false;
       }
     }
