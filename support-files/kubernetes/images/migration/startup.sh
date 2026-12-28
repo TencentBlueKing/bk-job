@@ -136,7 +136,7 @@ function migrateIamModel(){
 function migrateIamV4Model(){
   echo "begin to migrate iam v4 model"
   echo "BK_IAM_V4_APIGATEWAY_URL=${BK_IAM_V4_APIGATEWAY_URL}"
-  echo "BK_JOB_API_URL=${BK_JOB_API_URL}"
+  echo "BK_JOB_APIGATEWAY_URL=${BK_JOB_APIGATEWAY_URL}"
   echo "BK_JOB_TENANT_ENABLED=${BK_JOB_TENANT_ENABLED}"
   echo "BK_JOB_MIGRATION_IAM_V4_DRY_RUN=${BK_JOB_MIGRATION_IAM_V4_DRY_RUN}"
   echo "BK_JOB_MIGRATION_IAM_V4_DELETE_CASCADE=${BK_JOB_MIGRATION_IAM_V4_DELETE_CASCADE}"
@@ -144,7 +144,7 @@ function migrateIamV4Model(){
     -t "${BK_IAM_V4_APIGATEWAY_URL}" \
     -a "${BK_JOB_APP_CODE}" \
     -s "${BK_JOB_APP_SECRET}" \
-    --job-host "${BK_JOB_API_URL}" \
+    --job-apigateway-url "${BK_JOB_APIGATEWAY_URL:?BK_JOB_APIGATEWAY_URL is required for IAM V4}" \
     --tenant-enabled "${BK_JOB_TENANT_ENABLED}" \
     --managers "${BK_IAM_V4_MANAGERS}" \
     --ignore-fail "${BK_JOB_MIGRATION_IAM_V4_IGNORE_FAIL:-true}" \

@@ -268,6 +268,16 @@ grant_permissions:
     resource_names:
       - system_fast_execute_script
       - system_get_job_instance_status
+  # 权限中心 V4
+  - bk_app_code: "{{ environ.BK_IAM_V4_APP_CODE }}"
+    grant_dimension: "resource"
+    resource_names:
+      - v4_system_iam_resource_callback
+  # 审计中心
+  - bk_app_code: "{{ environ.BK_AUDIT_APP_CODE }}"
+    grant_dimension: "resource"
+    resource_names:
+      - v4_system_iam_resource_callback
 
 # 资源文档
 # 资源文档的目录格式样例如下，en 为英文文档，zh 为中文文档：
