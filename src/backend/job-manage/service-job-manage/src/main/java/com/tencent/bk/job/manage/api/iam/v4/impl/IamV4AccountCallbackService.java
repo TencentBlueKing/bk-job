@@ -40,7 +40,6 @@ import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackRequestDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4BaseInstanceDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4InstanceInfoDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4ListInstanceDataDTO;
-import com.tencent.bk.sdk.iamv4.service.IamV4AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -68,9 +67,8 @@ public class IamV4AccountCallbackService extends BaseIamV4CallbackService {
     public IamV4AccountCallbackService(AccountService accountService,
                                             ApplicationService applicationService,
                                             AppScopeMappingService appScopeMappingService,
-                                            TenantEnvService tenantEnvService,
-                                            IamV4AuthService iamV4AuthService) {
-        super(appScopeMappingService, tenantEnvService, iamV4AuthService);
+                                            TenantEnvService tenantEnvService) {
+        super(appScopeMappingService, tenantEnvService);
         this.accountService = accountService;
         this.applicationService = applicationService;
     }

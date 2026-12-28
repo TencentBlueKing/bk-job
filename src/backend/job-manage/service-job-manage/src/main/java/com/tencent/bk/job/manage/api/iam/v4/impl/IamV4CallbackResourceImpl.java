@@ -48,8 +48,8 @@ import java.util.function.BiFunction;
  * 权限中心 v4 资源回调的统一入口实现：按请求体里的资源类型分派。
  *
  * <p>本地资源直接调对应的 {@link BaseIamV4CallbackService} 实现；{@code cron} 与 {@code file_source}
- * 的数据在各自微服务的库里，经内部接口转发到 job-crontab / job-file-gateway，转发时原样带上租户、
- * 认证头与 {@code X-Request-Id}，由对端自行完成回调 token 认证。</p>
+ * 的数据在各自微服务的库里，经内部接口转发到 job-crontab / job-file-gateway，转发时原样带上租户和
+ * {@code X-Request-Id}，由 Feign 自动添加服务凭据。</p>
  *
  * <p>本地处理器的注册表由 Spring 注入的全部 {@link BaseIamV4CallbackService} 自动构建，新增资源类型
  * 只要实现 {@link BaseIamV4CallbackService#getResourceType()} 即自动接入，无需改动本类。</p>
@@ -89,16 +89,15 @@ public class IamV4CallbackResourceImpl implements IamV4CallbackResource {
             }
         }
         remoteHandlers.put(IamV4ResourceTypeId.CRON, (ctx, request) -> cronCallbackResource.callback(
-            ctx.tenantId, ctx.authorization, ctx.requestId, request));
+            ctx.tenantId, ctx.requestId, request));
         remoteHandlers.put(IamV4ResourceTypeId.FILE_SOURCE, (ctx, request) -> fileSourceCallbackResource.callback(
-            ctx.tenantId, ctx.authorization, ctx.requestId, request));
+            ctx.tenantId, ctx.requestId, request));
         log.info("IAM v4 callback dispatcher initialized|local={}|remote={}",
             localHandlers.keySet(), remoteHandlers.keySet());
     }
 
     @Override
     public ResponseEntity<V4CallbackResp<?>> callback(String tenantId,
-                                                      String authorization,
                                                       String requestId,
                                                       V4CallbackRequestDTO callbackRequest) {
         String resourceType = callbackRequest == null ? null : callbackRequest.getType();
@@ -109,14 +108,14 @@ public class IamV4CallbackResourceImpl implements IamV4CallbackResource {
 
         BaseIamV4CallbackService localHandler = localHandlers.get(resourceType);
         if (localHandler != null) {
-            return localHandler.baseCallback(tenantId, authorization, requestId, callbackRequest);
+            return localHandler.baseCallback(tenantId, requestId, callbackRequest);
         }
 
         BiFunction<CallbackContext, V4CallbackRequestDTO, ResponseEntity<V4CallbackResp<?>>> remoteHandler =
             remoteHandlers.get(resourceType);
         if (remoteHandler != null) {
             return remoteHandler.apply(
-                new CallbackContext(tenantId, authorization, requestId), callbackRequest);
+                new CallbackContext(tenantId, requestId), callbackRequest);
         }
 
         // 未注册的资源类型：不透传给任何实现，直接拒绝
@@ -137,12 +136,10 @@ public class IamV4CallbackResourceImpl implements IamV4CallbackResource {
      */
     private static class CallbackContext {
         private final String tenantId;
-        private final String authorization;
         private final String requestId;
 
-        CallbackContext(String tenantId, String authorization, String requestId) {
+        CallbackContext(String tenantId, String requestId) {
             this.tenantId = tenantId;
-            this.authorization = authorization;
             this.requestId = requestId;
         }
     }

@@ -44,7 +44,6 @@ import com.tencent.bk.sdk.iamv4.callback.dto.response.V4CallbackResp;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4InstanceInfoDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4ListInstanceDataDTO;
 import com.tencent.bk.sdk.iamv4.constants.IamV4Header;
-import com.tencent.bk.sdk.iamv4.service.IamV4AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
@@ -85,14 +84,11 @@ public abstract class BaseIamV4CallbackService {
 
     protected final AppScopeMappingService appScopeMappingService;
     protected final TenantEnvService tenantEnvService;
-    protected final IamV4AuthService iamV4AuthService;
 
     protected BaseIamV4CallbackService(AppScopeMappingService appScopeMappingService,
-                                       TenantEnvService tenantEnvService,
-                                       IamV4AuthService iamV4AuthService) {
+                                       TenantEnvService tenantEnvService) {
         this.appScopeMappingService = appScopeMappingService;
         this.tenantEnvService = tenantEnvService;
-        this.iamV4AuthService = iamV4AuthService;
     }
 
     /**
@@ -102,12 +98,10 @@ public abstract class BaseIamV4CallbackService {
      * 请求头 {@code X-Request-Id} 原样回传，便于与权限中心对账排查。</p>
      *
      * @param tenantId      租户 ID（回调请求头传入）
-     * @param authorization Authorization 头，形如 {@code Basic base64(bk_iam:token)}
      * @param requestId     请求头 X-Request-Id
      * @param request       回调请求体
      */
     public ResponseEntity<V4CallbackResp<?>> baseCallback(String tenantId,
-                                                          String authorization,
                                                           String requestId,
                                                           V4CallbackRequestDTO request) {
         String effectiveTenantId = resolveTenantId(tenantId);

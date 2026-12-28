@@ -40,7 +40,6 @@ import com.tencent.bk.sdk.iamv4.callback.dto.response.V4BaseInstanceDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4CallbackResp;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4InstanceInfoDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4ListInstanceDataDTO;
-import com.tencent.bk.sdk.iamv4.service.IamV4AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -68,9 +67,8 @@ public class IamV4CronCallbackResourceImpl extends BaseIamV4CallbackService
     @Autowired
     public IamV4CronCallbackResourceImpl(CronJobService cronJobService,
                                          AppScopeMappingService appScopeMappingService,
-                                         TenantEnvService tenantEnvService,
-                                         IamV4AuthService iamV4AuthService) {
-        super(appScopeMappingService, tenantEnvService, iamV4AuthService);
+                                         TenantEnvService tenantEnvService) {
+        super(appScopeMappingService, tenantEnvService);
         this.cronJobService = cronJobService;
     }
 
@@ -81,10 +79,9 @@ public class IamV4CronCallbackResourceImpl extends BaseIamV4CallbackService
 
     @Override
     public ResponseEntity<V4CallbackResp<?>> callback(String tenantId,
-                                                      String authorization,
                                                       String requestId,
                                                       V4CallbackRequestDTO callbackRequest) {
-        return baseCallback(tenantId, authorization, requestId, callbackRequest);
+        return baseCallback(tenantId, requestId, callbackRequest);
     }
 
     @Override

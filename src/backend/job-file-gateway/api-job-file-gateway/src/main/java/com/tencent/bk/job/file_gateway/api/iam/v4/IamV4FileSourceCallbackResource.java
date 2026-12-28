@@ -30,7 +30,6 @@ import com.tencent.bk.sdk.iamv4.callback.dto.response.V4CallbackResp;
 import com.tencent.bk.sdk.iamv4.constants.IamV4Header;
 import com.tentent.bk.job.common.api.feign.annotation.SmartFeignClient;
 import io.swagger.v3.oas.annotations.Parameter;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,8 +48,6 @@ public interface IamV4FileSourceCallbackResource {
     ResponseEntity<V4CallbackResp<?>> callback(
         @Parameter(description = "租户ID，IAM回调时传入")
         @RequestHeader(value = JobCommonHeaders.BK_TENANT_ID, required = false) String tenantId,
-        @Parameter(description = "IAM 回调认证头，Basic base64(bk_iam:token)")
-        @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
         @Parameter(description = "IAM 回调请求ID，需原样回传")
         @RequestHeader(value = IamV4Header.X_REQUEST_ID, required = false) String requestId,
         @RequestBody V4CallbackRequestDTO callbackRequest);
