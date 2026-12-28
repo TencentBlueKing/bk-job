@@ -35,6 +35,10 @@ public class CmdbConfig {
     @Value("${cmdb.default.supplier.account:0}")
     private String defaultSupplierAccount;
 
+    public String getDefaultSupplierAccount() {
+        return defaultSupplierAccount == null || defaultSupplierAccount.isEmpty() ? "0" : defaultSupplierAccount;
+    }
+
     @Value("${cmdb.query.threads.num:20}")
     private int cmdbQueryThreadsNum;
 

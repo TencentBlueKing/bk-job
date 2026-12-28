@@ -40,11 +40,14 @@ abstract class AbstractResourceScopeEventHandler<T> implements CmdbEventHandler<
 
     private final ApplicationService applicationService;
     private final String tenantId;
+    private final String supplierAccount;
 
     public AbstractResourceScopeEventHandler(ApplicationService applicationService,
-                                             String tenantId) {
+                                             String tenantId,
+                                             String supplierAccount) {
         this.applicationService = applicationService;
         this.tenantId = tenantId;
+        this.supplierAccount = supplierAccount;
     }
 
     /**
@@ -59,6 +62,7 @@ abstract class AbstractResourceScopeEventHandler<T> implements CmdbEventHandler<
     public void handleEvent(ResourceEvent<T> event) {
         ApplicationDTO newApp = buildApp(event.getDetail());
         newApp.setTenantId(tenantId);
+        newApp.setBkSupplierAccount(supplierAccount);
         ApplicationDTO oldApp = queryAppByScope(newApp.getScope());
         String eventType = event.getEventType();
         switch (eventType) {
