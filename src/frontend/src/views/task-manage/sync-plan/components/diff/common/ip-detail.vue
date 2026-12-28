@@ -108,6 +108,10 @@
   import ScrollFaker from '@components/scroll-faker';
 
   import {
+    getHostId,
+  } from '../../utils';
+
+  import {
     findVariable,
   } from './utils';
 
@@ -262,13 +266,12 @@
         // 对比主机
         const hostDiffMap = {};
         const hostList = [];
-        const genHostId = host => `${host.cloudArea.id}:${host.ip}`;
         lastValue.hostList.forEach((host) => {
-          hostDiffMap[genHostId(host)] = 'new';
+          hostDiffMap[getHostId(host)] = 'new';
           hostList.push(host);
         });
         preValue.hostList.forEach((host) => {
-          const realHostId = genHostId(host);
+          const realHostId = getHostId(host);
           if (hostDiffMap[realHostId]) {
             hostDiffMap[realHostId] = 'same';
           } else {
