@@ -30,6 +30,7 @@ import com.tencent.bk.job.common.security.annotation.ConditionalOnSecurityEnable
 import com.tencent.bk.job.common.service.SpringProfile;
 import com.tencent.bk.job.common.web.interceptor.ControllerInfoInterceptor;
 import com.tencent.bk.job.common.web.interceptor.EsbApiLogInterceptor;
+import com.tencent.bk.job.common.web.interceptor.IamV4CallbackInterceptor;
 import com.tencent.bk.job.common.web.interceptor.JobCommonInterceptor;
 import com.tencent.bk.job.common.web.interceptor.ServiceSecurityInterceptor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +58,11 @@ public class WebInterceptorAutoConfiguration {
     @Bean
     public ControllerInfoInterceptor controllerInfoInterceptor() {
         return new ControllerInfoInterceptor();
+    }
+
+    @Bean
+    public IamV4CallbackInterceptor iamV4CallbackInterceptor(JwtManager jwtManager) {
+        return new IamV4CallbackInterceptor(jwtManager);
     }
 
     @ConditionalOnSecurityEnabled
