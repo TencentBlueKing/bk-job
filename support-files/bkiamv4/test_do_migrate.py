@@ -11,6 +11,8 @@ import do_migrate as migration
 
 SYSTEM_PATH = "/api/v1/open/rbac/model/systems/bk_job/"
 GATEWAY_URL = "https://iam.example.com/api/bkiam/prod"
+JOB_APIGATEWAY_URL = "https://bkapi.example.com/api/bk-job/prod"
+CALLBACK_URL = JOB_APIGATEWAY_URL + "/api/v4/system/iam_resource_callback"
 
 
 def response(status, body=None):
@@ -33,12 +35,38 @@ class SystemSyncTest(unittest.TestCase):
                 "name": "Job",
                 "clients": ["{{APP_CODE}}"],
                 "managers": ["{{MANAGERS}}"],
-                "callback_url": "{{JOB_HOST}}/iamv4/api/v1/callback",
+                "callback_url": "{{JOB_APIGATEWAY_URL}}/api/v4/system/iam_resource_callback",
             },
             "bk_job",
-            "https://job.example.com/",
+            JOB_APIGATEWAY_URL + "/",
             [],
         )
+
+    @patch.object(migration.requests, "request")
+    def test_both_tenant_models_register_and_update_job_gateway_callback(self, request):
+        for enabled in ("false", "true"):
+            with self.subTest(tenant_enabled=enabled):
+                model_dir = migration.resolve_model_dir(
+                    os.path.dirname(__file__), enabled
+                )
+                payloads = migration.load_model_payloads(
+                    model_dir, "bk_job", JOB_APIGATEWAY_URL, []
+                )
+                request.side_effect = [
+                    response(404, {"error": {"code": "NOT_FOUND"}}),
+                    response(201, {"data": {"id": "bk_job"}}),
+                    response(
+                        200, {"data": {"id": "bk_job", "callback_url": CALLBACK_URL}}
+                    ),
+                    response(204),
+                ]
+                for method in ("POST", "PUT"):
+                    self.assertTrue(
+                        migration.sync_system(self.client, "bk_job", payloads["system"])
+                    )
+                    args, kwargs = request.call_args
+                    self.assertEqual(args[0], method)
+                    self.assertEqual(kwargs["json"]["callback_url"], CALLBACK_URL)
 
     @patch.object(migration.requests, "request")
     def test_existing_system_updates_callback_without_id_or_omitted_managers(
@@ -68,7 +96,7 @@ class SystemSyncTest(unittest.TestCase):
             {
                 "name": "Job",
                 "clients": ["bk_job"],
-                "callback_url": "https://job.example.com/iamv4/api/v1/callback",
+                "callback_url": CALLBACK_URL,
             },
         )
         self.assertEqual(kwargs["headers"]["X-Bk-Tenant-Id"], "system")
@@ -168,7 +196,7 @@ class SystemSyncTest(unittest.TestCase):
             request.call_args[1]["json"], {"description": "", "managers": []}
         )
         rendered = migration.render_system(
-            self.desired, "bk_job", "https://job.example.com", ["admin"]
+            self.desired, "bk_job", JOB_APIGATEWAY_URL, ["admin"]
         )
         self.assertEqual(rendered["managers"], ["admin"])
 
@@ -191,7 +219,7 @@ class SystemSyncTest(unittest.TestCase):
                         GATEWAY_URL,
                         "bk_job",
                         "test-secret",
-                        "https://job.example.com",
+                        JOB_APIGATEWAY_URL,
                         [],
                         ignore_fail=True,
                     )
@@ -207,8 +235,8 @@ class SystemSyncTest(unittest.TestCase):
             "bk_job",
             "-s",
             "test-secret",
-            "--job-host",
-            "https://job.example.com",
+            "--job-apigateway-url",
+            JOB_APIGATEWAY_URL,
         ]
         with (
             patch.object(migration.sys, "argv", args),

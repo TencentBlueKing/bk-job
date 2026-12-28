@@ -85,6 +85,10 @@ spec:
           value: {{ .Values.bkLogSearchAppCode }}
         - name: BK_BCS_APP_CODE
           value: {{ .Values.bkBcsAppCode }}
+        - name: BK_IAM_V4_APP_CODE
+          value: {{ .Values.bkIamV4AppCode }}
+        - name: BK_AUDIT_APP_CODE
+          value: {{ .Values.bkAuditAppCode }}
         {{- if $kms }}
         volumeMounts:
           {{- include "job.kms.envelopeVolumeMount" (dict "credential" "migration" "context" .) | nindent 10 }}

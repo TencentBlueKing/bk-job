@@ -60,7 +60,7 @@ def parse_managers(raw):
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
-def render_system(system, app_code, job_host, managers):
+def render_system(system, app_code, job_apigateway_url, managers):
     rendered = strip_comments(system)
     clients = []
     for client in rendered.get("clients") or []:
@@ -72,7 +72,9 @@ def render_system(system, app_code, job_host, managers):
         # An omitted --managers must not clear existing system managers on update.
         rendered.pop("managers", None)
     callback_url = rendered.get("callback_url") or ""
-    rendered["callback_url"] = callback_url.replace("{{JOB_HOST}}", job_host.rstrip("/"))
+    rendered["callback_url"] = callback_url.replace(
+        "{{JOB_APIGATEWAY_URL}}", job_apigateway_url.rstrip("/")
+    )
     return rendered
 
 
@@ -478,7 +480,7 @@ def accept_step(ok, message, step_name, ignore_fail):
     return False
 
 
-def load_model_payloads(model_dir, app_code, job_host, managers):
+def load_model_payloads(model_dir, app_code, job_apigateway_url, managers):
     model_path = os.path.join(model_dir, "model.json")
     views_path = os.path.join(model_dir, "instance-views.json")
     if not os.path.isfile(model_path):
@@ -494,7 +496,9 @@ def load_model_payloads(model_dir, app_code, job_host, managers):
 
     return {
         "system_id": system_id,
-        "system": render_system(model["system"], app_code, job_host, managers),
+        "system": render_system(
+            model["system"], app_code, job_apigateway_url, managers
+        ),
         "resource_types": clean_resource_types(model.get("resource_types") or []),
         "actions": clean_actions(model.get("actions") or []),
         "roles": clean_roles(model.get("roles") or [], model.get("actions") or []),
@@ -680,10 +684,20 @@ def sync_roles(client, system_id, desired, ignore_fail):
 
 
 def do_migrate(
-    model_dir, gateway_url, app_code, app_secret, job_host, managers, ignore_fail, dry_run=False, delete_cascade=False
+    model_dir,
+    gateway_url,
+    app_code,
+    app_secret,
+    job_apigateway_url,
+    managers,
+    ignore_fail,
+    dry_run=False,
+    delete_cascade=False,
 ):
     try:
-        payloads = load_model_payloads(model_dir, app_code, job_host, managers)
+        payloads = load_model_payloads(
+            model_dir, app_code, job_apigateway_url, managers
+        )
     except (KeyError, ValueError) as exc:
         print("invalid model json: %s" % exc)
         return False
@@ -726,7 +740,11 @@ def main():
     parser.add_argument("-t", dest="gateway_url", required=True, help="IAM v4 API gateway url")
     parser.add_argument("-a", dest="app_code", required=True, help="bk app code")
     parser.add_argument("-s", dest="app_secret", required=True, help="bk app secret")
-    parser.add_argument("--job-host", dest="job_host", required=True, help="Job API url used as callback host")
+    parser.add_argument(
+        "--job-apigateway-url",
+        required=True,
+        help="Job API gateway URL including gateway name and stage",
+    )
     parser.add_argument(
         "--tenant-enabled",
         dest="tenant_enabled",
@@ -774,7 +792,7 @@ def main():
         gateway_url=args.gateway_url,
         app_code=args.app_code,
         app_secret=args.app_secret,
-        job_host=args.job_host,
+        job_apigateway_url=args.job_apigateway_url,
         managers=parse_managers(args.managers),
         ignore_fail=ignore_fail,
         dry_run=dry_run,

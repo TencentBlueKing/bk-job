@@ -611,6 +611,10 @@ bkMonitorAppCode: "bk_monitorv3"
 bkLogSearchAppCode: "bk_log_search"
 ## 容器管理平台
 bkBcsAppCode: "bk_bcs"
+## 权限中心 V4
+bkIamV4AppCode: "bk_iam_v4"
+## 审计中心
+bkAuditAppCode: "bk_audit"
 
 ## 蓝鲸 HTTP(s) Scheme
 bkDomainScheme: "http"

@@ -13353,3 +13353,38 @@ paths:
           appVerifiedRequired: true
           resourcePermissionRequired: true
         descriptionEn: Get approval content
+  /api/v4/system/iam_resource_callback:
+    post:
+      operationId: v4_system_iam_resource_callback
+      description: IAM V4 资源回调
+      tags:
+        - system
+      responses:
+        default:
+          content:
+            application/json:
+              schema: {}
+          description: ''
+      x-bk-apigateway-resource:
+        isPublic: false
+        allowApplyPermission: false
+        matchSubpath: false
+        enableWebsocket: false
+        backend:
+          name: default
+          method: post
+          path: /{env.api_path_prefix}iamv4/api/v1/callback
+          matchSubpath: false
+          timeout: 0
+        pluginConfigs:
+          - type: bk-header-rewrite
+            yaml: |-
+              set:
+                - key: X-Bk-Job-Api-Type
+                  value: 'app'
+              remove: []
+        authConfig:
+          userVerifiedRequired: false
+          appVerifiedRequired: true
+          resourcePermissionRequired: true
+        descriptionEn: IAM V4 resource callback
