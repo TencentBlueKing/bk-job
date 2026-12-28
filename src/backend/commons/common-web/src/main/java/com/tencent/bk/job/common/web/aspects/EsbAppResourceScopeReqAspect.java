@@ -25,7 +25,12 @@
 package com.tencent.bk.job.common.web.aspects;
 
 import com.tencent.bk.job.common.esb.model.EsbAppScopeReq;
+import com.tencent.bk.job.common.iam.exception.PermissionDeniedException;
+import com.tencent.bk.job.common.iam.interceptor.AuthAppInterceptor;
+import com.tencent.bk.job.common.iam.model.AuthResult;
+import com.tencent.bk.job.common.model.dto.AppResourceScope;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
+import com.tencent.bk.job.common.util.JobContextUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
@@ -47,8 +52,23 @@ public class EsbAppResourceScopeReqAspect {
     public void handleAppScopeReq(JoinPoint joinPoint) {
         Object[] args = joinPoint.getArgs();
         for (Object arg : args) {
-            if (arg instanceof EsbAppScopeReq) {
-                ((EsbAppScopeReq) arg).fillAppResourceScope(appScopeMappingService);
+            if (arg instanceof EsbAppScopeReq req) {
+                AppResourceScope authorizedScope = AuthAppInterceptor.getAuthorizedScope();
+                if (authorizedScope == null) {
+                    log.warn("Missing ESB business authorization, username: {}, scopeType: {}, scopeId: {}, bizId: {}",
+                        JobContextUtil.getUsername(), req.getScopeType(), req.getScopeId(), req.getBizId());
+                    throw new PermissionDeniedException(AuthResult.fail(JobContextUtil.getUser()));
+                }
+                req.fillAppResourceScope(appScopeMappingService);
+                // ResourceScope.equals 只比较范围类型和 ID，还需要校验映射后的 JOB 业务 ID。
+                if (req.getAppId() == null || !req.getAppId().equals(authorizedScope.getAppId())
+                    || !authorizedScope.equals(req.getAppResourceScope())) {
+                    log.warn("ESB business scope mismatch, username: {}, authorizedScope: {}, "
+                            + "requested scopeType: {}, scopeId: {}, appId: {}",
+                        JobContextUtil.getUsername(), authorizedScope, req.getScopeType(), req.getScopeId(),
+                        req.getAppId());
+                    throw new PermissionDeniedException(AuthResult.fail(JobContextUtil.getUser()));
+                }
             }
         }
     }

@@ -24,10 +24,14 @@
 
 package com.tencent.bk.job.common.web.filter;
 
-import com.tencent.bk.job.common.web.utils.ServletUtil;
+import com.tencent.bk.job.common.constant.HttpRequestSourceEnum;
+import com.tencent.bk.job.common.util.RequestUtil;
 import com.tencent.bk.job.common.web.model.RepeatableReadHttpServletResponse;
 import com.tencent.bk.job.common.web.model.RepeatableReadWriteHttpServletRequest;
+import com.tencent.bk.job.common.web.utils.ServletUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -49,13 +53,29 @@ public class RepeatableReadWriteServletRequestResponseFilter implements Filter {
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException,
         ServletException {
-        if (!ServletUtil.isJsonRequest(request)) {
+        HttpServletRequest httpRequest = (HttpServletRequest) request;
+        if (isEsbBodyRequest(httpRequest)) {
+            if (!ServletUtil.isEsbJsonContentType(httpRequest.getContentType())) {
+                ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE);
+                return;
+            }
+        } else if (!ServletUtil.isJsonRequest(request)) {
             chain.doFilter(request, response);
             return;
         }
-        ServletRequest servletRequest = new RepeatableReadWriteHttpServletRequest((HttpServletRequest) request);
+        ServletRequest servletRequest = new RepeatableReadWriteHttpServletRequest(httpRequest);
         ServletResponse servletResponse = new RepeatableReadHttpServletResponse((HttpServletResponse) response);
         chain.doFilter(servletRequest, servletResponse);
+    }
+
+    private boolean isEsbBodyRequest(HttpServletRequest request) {
+        if (RequestUtil.parseHttpRequestSource(request) != HttpRequestSourceEnum.ESB
+            || !(HttpMethod.POST.matches(request.getMethod()) || HttpMethod.PUT.matches(request.getMethod()))) {
+            return false;
+        }
+        // 兼容仅使用请求头、没有请求体的 ESB 接口。
+        return request.getContentType() != null || request.getContentLengthLong() > 0
+            || request.getHeader(HttpHeaders.TRANSFER_ENCODING) != null;
     }
 
     @Override

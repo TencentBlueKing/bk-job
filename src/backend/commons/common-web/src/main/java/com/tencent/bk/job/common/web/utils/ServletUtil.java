@@ -25,8 +25,11 @@
 package com.tencent.bk.job.common.web.utils;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 
 import jakarta.servlet.ServletRequest;
+import java.nio.charset.StandardCharsets;
 
 
 /**
@@ -41,6 +44,25 @@ public class ServletUtil {
      */
     public static boolean isJsonRequest(ServletRequest request) {
         return isJsonContentType(request.getContentType());
+    }
+
+    /**
+     * ESB 请求体按 UTF-8 读取，只接受 application/json 和可选的 UTF-8 字符集。
+     */
+    public static boolean isEsbJsonContentType(String contentType) {
+        if (StringUtils.isBlank(contentType)) {
+            return false;
+        }
+        try {
+            MediaType mediaType = MediaType.parseMediaType(contentType);
+            if (!MediaType.APPLICATION_JSON.equalsTypeAndSubtype(mediaType)) {
+                return false;
+            }
+            return mediaType.getParameters().isEmpty()
+                || (mediaType.getParameters().size() == 1 && StandardCharsets.UTF_8.equals(mediaType.getCharset()));
+        } catch (InvalidMediaTypeException e) {
+            return false;
+        }
     }
 
     private static boolean isJsonContentType(String contentType) {

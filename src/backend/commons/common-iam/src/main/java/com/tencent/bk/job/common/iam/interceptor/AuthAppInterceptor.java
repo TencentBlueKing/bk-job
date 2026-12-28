@@ -51,6 +51,8 @@ import jakarta.servlet.http.HttpServletResponse;
     order = InterceptorOrder.AUTH.AUTH_GLOBAL)
 public class AuthAppInterceptor implements HandlerInterceptor {
 
+    private static final String ATTR_AUTHORIZED_SCOPE = AuthAppInterceptor.class.getName() + ".authorizedScope";
+
     private final BusinessAuthService businessAuthService;
 
     public AuthAppInterceptor(BusinessAuthService businessAuthService) {
@@ -59,6 +61,7 @@ public class AuthAppInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        request.removeAttribute(ATTR_AUTHORIZED_SCOPE);
         String url = request.getRequestURI();
         User user = JobContextUtil.getUser();
         if (user == null) {
@@ -74,10 +77,19 @@ public class AuthAppInterceptor implements HandlerInterceptor {
             if (!authResult.isPass()) {
                 throw new PermissionDeniedException(authResult);
             }
+            request.setAttribute(ATTR_AUTHORIZED_SCOPE, appResourceScope);
         } else {
             log.debug("Ignore auth {} access_business public scope", user.getUsername());
         }
         return true;
+    }
+
+    /**
+     * 当前请求通过租户和业务访问权限校验的范围，区别于仅解析出的业务上下文。
+     */
+    public static AppResourceScope getAuthorizedScope() {
+        HttpServletRequest request = JobContextUtil.getRequest();
+        return request == null ? null : (AppResourceScope) request.getAttribute(ATTR_AUTHORIZED_SCOPE);
     }
 
     private void checkAppTenant(BasicApp app, String tenantId) {
