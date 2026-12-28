@@ -45,7 +45,4 @@ public class HostBizRelationDTO {
 
     @JsonProperty("bk_set_id")
     private Long setId;
-
-    @JsonProperty("bk_supplier_account")
-    private String supplierAccount;
 }

@@ -36,7 +36,6 @@ import com.tencent.bk.job.common.constant.HttpMethodEnum;
 import com.tencent.bk.job.common.constant.TenantIdConstants;
 import com.tencent.bk.job.common.esb.config.AppProperties;
 import com.tencent.bk.job.common.esb.config.BkApiGatewayProperties;
-import com.tencent.bk.job.common.esb.model.EsbReq;
 import com.tencent.bk.job.common.esb.model.EsbResp;
 import com.tencent.bk.job.common.exception.InternalCmdbException;
 import com.tencent.bk.job.common.paas.user.IVirtualAdminAccountProvider;
@@ -81,7 +80,7 @@ public class TenantSetCmdbClient extends BaseCmdbClient implements ITenantSetCmd
      * @return 租户集数量
      */
     public int listTenantSetCount() {
-        ListTenantSetReq req = EsbReq.buildRequest(ListTenantSetReq.class, cmdbSupplierAccount);
+        ListTenantSetReq req = new ListTenantSetReq();
         Page page = new Page();
         page.setStart(0);
         page.setLimit(0);
@@ -136,7 +135,7 @@ public class TenantSetCmdbClient extends BaseCmdbClient implements ITenantSetCmd
      * @return 租户集信息列表
      */
     private List<TenantSetInfo> listTenantSet(CmdbFilter filter, int start, int limit) {
-        ListTenantSetReq req = makeCmdbBaseReq(ListTenantSetReq.class);
+        ListTenantSetReq req = new ListTenantSetReq();
         Page page = new Page();
         page.setEnableCount(false);
         page.setStart(start);
