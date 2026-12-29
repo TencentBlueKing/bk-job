@@ -81,6 +81,7 @@
                 </td>
                 <td>
                   <span
+                    v-if="fileSourceAliasList[index]"
                     class="source-file-alias"
                     @click="handleGoSource(row, index)">
                     {{ fileSourceAliasList[index] }}
@@ -89,6 +90,7 @@
                       svg
                       type="edit" />
                   </span>
+                  <span v-else-if="fileSourceAliasList[index] === null">{{ $t('无法获取文件源名称') }}</span>
                 </td>
               </tr>
             </tbody>
@@ -178,47 +180,42 @@
   const localFileList = shallowRef([]);
   const serverFileList = shallowRef([]);
   const sourceFileList = shallowRef([]);
-  const fileSourceIdsList = shallowRef([]);
   const fileSourceAliasList = shallowRef([]);
 
   const isShowLocalFile = computed(() => localFileList.value.length > 0);
   const isShowServerFile = computed(() => serverFileList.value.length > 0);
   const isShowSourceFile = computed(() => sourceFileList.value.length > 0);
 
-  watch(() => props.data, () => {
-    props.data.forEach((fileItem) => {
+  watch(() => props.data, (fileList) => {
+    const localFiles = [];
+    const serverFiles = [];
+    const sources = [];
+    fileList.forEach((fileItem) => {
       const fileSource = new SourceFileVO(fileItem);
       if (fileSource.isServerFile) {
-        serverFileList.value.push(fileSource);
+        serverFiles.push(fileSource);
       } else if (fileSource.isLocalFile) {
-        localFileList.value.push(fileSource);
+        localFiles.push(fileSource);
       } else if (fileSource.isSourceFile) {
-        sourceFileList.value.push(fileSource);
-        const idLists = []; // 文件源ID
-        sourceFileList.value.forEach((e) => {
-          idLists.push(e.fileSourceId);
-          fileSourceIdsList.value = idLists;
-        });
-      }
-      if (localFileList.value.length > 0) {
-        activeResult.value = ['local'];
-      } else if (serverFileList.value.length > 0) {
-        activeResult.value = ['server'];
+        sources.push(fileSource);
       }
     });
-  }, {
-    immediate: true,
-  });
-
-  watch(() => fileSourceIdsList.value, () => {
-    if (fileSourceIdsList.value.length) {
-      const promiseList = fileSourceIdsList.value.map(id => FileManageService.getSourceInfo({
-        id,
-      }));
-      Promise.all(promiseList).then((res) => {
-        res.forEach((e) => {
-          fileSourceAliasList.value.push(e.alias);
-        });
+    localFileList.value = localFiles;
+    serverFileList.value = serverFiles;
+    sourceFileList.value = sources;
+    if (localFiles.length) {
+      activeResult.value = ['local'];
+    } else if (serverFiles.length) {
+      activeResult.value = ['server'];
+    } else {
+      activeResult.value = [];
+    }
+    fileSourceAliasList.value = [];
+    if (sources.length) {
+      FileManageService.getSourceAliases(sources.map(file => file.fileSourceId)).then((aliases) => {
+        if (sources === sourceFileList.value) {
+          fileSourceAliasList.value = aliases;
+        }
       });
     }
   }, {

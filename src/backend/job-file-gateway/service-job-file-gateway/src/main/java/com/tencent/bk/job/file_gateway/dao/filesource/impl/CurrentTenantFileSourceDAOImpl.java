@@ -25,6 +25,7 @@
 package com.tencent.bk.job.file_gateway.dao.filesource.impl;
 
 import com.tencent.bk.job.common.exception.InternalException;
+import com.tencent.bk.job.common.mysql.JobTransactional;
 import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.common.util.json.JsonUtils;
 import com.tencent.bk.job.file_gateway.dao.filesource.CurrentTenantFileSourceDAO;
@@ -128,9 +129,10 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
     }
 
     @Override
+    @JobTransactional(transactionManager = "jobFileGatewayTransactionManager")
     public int updateFileSource(FileSourceDTO fileSourceDTO) {
         val query = dslContext.update(defaultTable);
-        var updateSetStep = query.set(defaultTable.APP_ID, fileSourceDTO.getAppId());
+        var updateSetStep = query.set(defaultTable.LAST_MODIFY_TIME, System.currentTimeMillis());
         if (StringUtils.isNotBlank(fileSourceDTO.getCode())) {
             updateSetStep = updateSetStep.set(defaultTable.CODE, fileSourceDTO.getCode());
         }
@@ -173,14 +175,16 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
         if (StringUtils.isNotBlank(fileSourceDTO.getLastModifyUser())) {
             updateSetStep = updateSetStep.set(defaultTable.LAST_MODIFY_USER, fileSourceDTO.getLastModifyUser());
         }
-        updateSetStep = updateSetStep.set(defaultTable.LAST_MODIFY_TIME, System.currentTimeMillis());
-        val finalStep = updateSetStep.where(buildIdConditions(fileSourceDTO.getId()));
-        val sql = finalStep.getSQL(ParamType.INLINED);
+        val finalStep = updateSetStep.where(buildConditions(fileSourceDTO.getId(), fileSourceDTO.getAppId()));
         try {
-            fileSourceShareDAO.saveFileSourceShareInfo(fileSourceDTO.getId(), fileSourceDTO);
-            return finalStep.execute();
+            int affected = finalStep.execute();
+            if (affected == 1) {
+                fileSourceShareDAO.saveFileSourceShareInfo(fileSourceDTO.getId(), fileSourceDTO);
+            }
+            return affected;
         } catch (Exception e) {
-            log.error(sql);
+            log.error("Failed to update file source, appId={}, fileSourceId={}",
+                fileSourceDTO.getAppId(), fileSourceDTO.getId());
             throw e;
         }
     }
@@ -202,9 +206,9 @@ public class CurrentTenantFileSourceDAOImpl extends BaseFileSourceDAOImpl implem
     }
 
     @Override
-    public int deleteFileSourceById(Integer id) {
+    public int deleteFileSourceById(Long appId, Integer id) {
         return dslContext.deleteFrom(defaultTable)
-            .where(buildIdConditions(id))
+            .where(buildConditions(id, appId))
             .execute();
     }
 

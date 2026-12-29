@@ -158,9 +158,16 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
                                                       String scopeType,
                                                       String scopeId,
                                                       Integer id) {
-        return Response.buildSuccessResp(
-            FileSourceDTO.toVO(fileSourceService.getFileSourceById(
-                JobContextUtil.getUser(), appResourceScope.getAppId(), id)));
+        Long appId = appResourceScope.getAppId();
+        FileSourceDTO source = fileSourceService.getFileSourceById(JobContextUtil.getUser(), appId, id);
+        if (appId.equals(source.getAppId())) {
+            return Response.buildSuccessResp(FileSourceDTO.toVO(source));
+        }
+        // 作业步骤和执行历史需要回显共享文件源别名，不返回归属业务的配置。
+        FileSourceVO summary = new FileSourceVO();
+        summary.setId(source.getId());
+        summary.setAlias(source.getAlias());
+        return Response.buildSuccessResp(summary);
     }
 
     @Override
@@ -190,13 +197,14 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
             : fileSourceService.listAvailableFileSource(appId, credentialId, alias, start, pageSize, validOwnerAppIds);
         // 共享对象只用于展示，按当前页补齐，不能改变统计和分页的归属业务范围
         List<Long> missingSharedAppIds = fileSources.stream()
+            .filter(fileSource -> appId.equals(fileSource.getAppId()))
             .flatMap(fileSource -> fileSource.getSharedAppIdList().stream())
             .filter(sharedAppId -> !appScopeMap.containsKey(sharedAppId))
             .distinct()
             .collect(Collectors.toList());
         appScopeMap.putAll(getAppScopeMap(missingSharedAppIds));
         List<FileSourceVO> resultList = fileSources.stream()
-            .map(fileSource -> FileSourceDTO.toAvailableFileSourceVO(fileSource, appScopeMap))
+            .map(fileSource -> FileSourceDTO.toAvailableFileSourceVO(fileSource, appId, appScopeMap))
             .collect(Collectors.toList());
         pageData.setTotal((long) count);
         pageData.setData(resultList);

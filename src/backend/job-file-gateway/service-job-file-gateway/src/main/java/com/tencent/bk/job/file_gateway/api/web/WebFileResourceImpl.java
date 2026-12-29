@@ -71,13 +71,15 @@ public class WebFileResourceImpl implements WebFileResource {
             if (!viewFileSourceAuthResult.isPass()) {
                 throw new PermissionDeniedException(viewFileSourceAuthResult);
             }
-            AuthResult manageFileSourceAuthResult =
-                webFileSourceResource.checkManageFileSourcePermission(JobContextUtil.getUser(),
-                    appResourceScope, fileSourceId);
             FileNodesVO fileNodesVO = fileService.listFileNode(username, appId, fileSourceId, path, name, start,
                 pageSize);
+            var source = fileNodesVO.getFileSourceInfo();
+            boolean canManage = appResourceScope.getType().getValue().equals(source.getScopeType())
+                && appResourceScope.getId().equals(source.getScopeId())
+                && webFileSourceResource.checkManageFileSourcePermission(
+                    JobContextUtil.getUser(), appResourceScope, fileSourceId).isPass();
             for (Map<String, Object> map : fileNodesVO.getPageData().getData()) {
-                map.put("canManage", manageFileSourceAuthResult.isPass());
+                map.put("canManage", canManage);
             }
             return Response.buildSuccessResp(fileNodesVO);
         } catch (ServiceException e) {
