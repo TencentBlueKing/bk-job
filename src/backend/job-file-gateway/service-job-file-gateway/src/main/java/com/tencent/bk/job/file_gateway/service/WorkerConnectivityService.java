@@ -162,6 +162,26 @@ public class WorkerConnectivityService {
         return scopeIndex < 0 ? hostAddress : hostAddress.substring(0, scopeIndex);
     }
 
+    /**
+     * 心跳使用连接对端 IP，不能沿用连通性检查中 expectedIps 为空时仅判断可解析的兼容逻辑。
+     */
+    boolean matchesPeer(String fqdn, String peer) {
+        if (!IpUtils.isValidIpAddress(peer)) {
+            return false;
+        }
+        try {
+            InetAddress remote = InetAddress.getByName(peer);
+            for (InetAddress address : hostResolver.resolve(fqdn)) {
+                if (remote.equals(address)) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException e) {
+            log.warn("Cannot resolve worker pod, host={}", fqdn);
+        }
+        return false;
+    }
+
     private ConnectivityCheckResult fail(ConnectivityCheckReq req, String errorMessage) {
         log.info(
             "Gateway connectivity check fail, cluster={}, accessHost={}, errorMessage={}",

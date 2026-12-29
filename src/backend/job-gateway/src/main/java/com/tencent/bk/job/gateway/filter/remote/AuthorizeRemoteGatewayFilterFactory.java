@@ -24,41 +24,40 @@
 
 package com.tencent.bk.job.gateway.filter.remote;
 
-import com.tencent.bk.job.gateway.config.LicenseConfig;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * 用户token校验
+ * 用户token校验。现在用不到，为了避免显示配置了路由直接放行，需要保留。
  */
 @Slf4j
 @Component
 public class AuthorizeRemoteGatewayFilterFactory
     extends AbstractGatewayFilterFactory<AuthorizeRemoteGatewayFilterFactory.Config> {
 
-    private final LicenseConfig bkConfig;
-
-    @Autowired
-    public AuthorizeRemoteGatewayFilterFactory(LicenseConfig bkConfig) {
+    public AuthorizeRemoteGatewayFilterFactory() {
         super(Config.class);
-        this.bkConfig = bkConfig;
     }
 
     @Override
     public GatewayFilter apply(Config config) {
         return (exchange, chain) -> {
+            Route route = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
             ServerHttpRequest request = exchange.getRequest();
-            // TODO:Worker远程调用的单独校验
-            return chain.filter(exchange.mutate().request(request).build());
+            log.warn("Reject legacy AuthorizeRemote route, routeId={}, method={}, peer={}, requestId={}, status=403",
+                route == null ? null : route.getId(), request.getMethod(),
+                request.getRemoteAddress(), request.getId());
+            exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+            return exchange.getResponse().setComplete();
         };
     }
 
     static class Config {
-
     }
-
 }
