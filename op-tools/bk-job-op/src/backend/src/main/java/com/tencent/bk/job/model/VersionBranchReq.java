@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -32,31 +33,38 @@ import lombok.Data;
  * 未传或 null 会写成 NULL。更新前请先 GET，再提交完整 5 个业务字段。
  * versionBranch 仅作为定位键，不可通过修改接口改名。
  */
+@Schema(description = "版本分支新增/修改请求体。修改接口会对 description / devBranch / 两条流水线字段做全量覆盖：未传或 null 会写成 NULL。"
+    + "更新前请先 GET，再提交完整 5 个业务字段。versionBranch 仅作为定位键，不可通过修改接口改名。")
 @Data
 public class VersionBranchReq {
 
     /**
      * 版本分支，如 3.10.x / master
      */
+    @Schema(description = "版本分支，如 3.10.x / master")
     private String versionBranch;
 
     /**
      * 版本分支描述
      */
+    @Schema(description = "版本分支描述")
     private String description;
 
     /**
      * 对应开发分支，如 bk-dev_3.10.x
      */
+    @Schema(description = "对应开发分支，如 bk-dev_3.10.x")
     private String devBranch;
 
     /**
      * 开发分支部署流水线远程触发命令
      */
+    @Schema(description = "开发分支部署流水线远程触发命令")
     private String devBranchDeployPipelineCmd;
 
     /**
      * 上述命令的使用说明与示例
      */
+    @Schema(description = "上述命令的使用说明与示例")
     private String devBranchDeployPipelineCmdDesc;
 }

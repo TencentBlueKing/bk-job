@@ -24,33 +24,39 @@
 
 package com.tencent.bk.job.service.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.util.List;
 
 /**
  * 分页数据包装类
  */
+@Schema(description = "分页数据包装类")
 @Data
 public class PageData<T> {
     
     /**
      * 符合条件的总记录数
      */
+    @Schema(description = "符合条件的总记录数")
     private Integer total;
     
     /**
      * 查询起始位置
      */
+    @Schema(description = "查询起始位置")
     private Integer start;
     
     /**
      * 每页大小
      */
+    @Schema(description = "每页大小")
     private Integer size;
     
     /**
      * 当前页的数据列表
      */
+    @Schema(description = "当前页的数据列表")
     private List<T> data;
 
     public PageData(Integer total, Integer start, Integer size, List<T> data) {

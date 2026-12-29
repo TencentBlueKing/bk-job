@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,7 @@ import java.util.List;
 /**
  * 批量写入/批量删除仓库Tag的请求体
  */
+@Schema(description = "批量写入/批量删除仓库Tag的请求体")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -41,5 +43,6 @@ public class BatchTagReq {
     /**
      * Tag列表，单批上限1000条，元素可带v/V前缀也可不带
      */
+    @Schema(description = "Tag列表，单批上限1000条，元素可带v/V前缀也可不带")
     private List<String> tagList;
 }
