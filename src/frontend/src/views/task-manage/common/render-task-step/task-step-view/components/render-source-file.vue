@@ -73,6 +73,7 @@
                 </td>
                 <td>
                   <span
+                    v-if="fileSourceAliasList[index]"
                     class="source-file-alias"
                     @click="handleGoSource(row, index)">
                     {{ fileSourceAliasList[index] }}
@@ -81,6 +82,7 @@
                       svg
                       type="edit" />
                   </span>
+                  <span v-else-if="fileSourceAliasList[index] === null">{{ $t('无法获取文件源名称') }}</span>
                 </td>
               </tr>
             </tbody>
@@ -201,7 +203,6 @@
         localFileList: [],
         serverFileList: [],
         sourceFileList: [],
-        fileSourceIdsList: [], // 文件源ID
         fileSourceAliasList: [], // 文件源名称
       };
     },
@@ -219,40 +220,35 @@
     watch: {
       data: {
         handler(fileList) {
+          const localFiles = [];
+          const serverFiles = [];
+          const sources = [];
           fileList.forEach((fileItem) => {
             const fileSource = new SourceFileVO(fileItem);
             if (fileSource.isServerFile) {
-              this.serverFileList.push(fileSource);
+              serverFiles.push(fileSource);
             } else if (fileSource.isLocalFile) {
-              this.localFileList.push(fileSource);
+              localFiles.push(fileSource);
             } else if (fileSource.isSourceFile) {
-              this.sourceFileList.push(fileSource);
-              const idLists = []; // 文件源ID
-              this.sourceFileList.forEach((e) => {
-                idLists.push(e.fileSourceId);
-                this.fileSourceIdsList = idLists;
-              });
-            }
-            if (this.localFileList.length > 0) {
-              this.activeResult = ['local'];
-            } else if (this.serverFileList.length > 0) {
-              this.activeResult = ['server'];
+              sources.push(fileSource);
             }
           });
-        },
-        immediate: true,
-      },
-      // 根据文件源ID获取文件源Alias
-      fileSourceIdsList: {
-        handler(newVal) {
-          if (newVal.length) {
-            const promiseList = newVal.map(id => FileManageService.getSourceInfo({
-              id,
-            }));
-            Promise.all(promiseList).then((res) => {
-              res.forEach((e) => {
-                this.fileSourceAliasList.push(e.alias);
-              });
+          this.localFileList = localFiles;
+          this.serverFileList = serverFiles;
+          this.sourceFileList = sources;
+          if (localFiles.length) {
+            this.activeResult = ['local'];
+          } else if (serverFiles.length) {
+            this.activeResult = ['server'];
+          } else {
+            this.activeResult = [];
+          }
+          this.fileSourceAliasList = [];
+          if (sources.length) {
+            FileManageService.getSourceAliases(sources.map(file => file.fileSourceId)).then((aliases) => {
+              if (sources === this.sourceFileList) {
+                this.fileSourceAliasList = aliases;
+              }
             });
           }
         },

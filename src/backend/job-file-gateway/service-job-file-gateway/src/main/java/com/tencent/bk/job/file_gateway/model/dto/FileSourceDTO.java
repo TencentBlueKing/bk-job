@@ -187,12 +187,16 @@ public class FileSourceDTO {
             mapping.getScopeByAppIds(fileSourceDTO.getSharedAppIdList()));
     }
 
-    public static FileSourceVO toAvailableFileSourceVO(FileSourceDTO source, Map<Long, ResourceScope> scopes) {
-        return buildVO(source, scopes.get(source.getAppId()), scopes);
+    public static FileSourceVO toAvailableFileSourceVO(FileSourceDTO source, Long appId,
+                                                       Map<Long, ResourceScope> scopes) {
+        ResourceScope owner = scopes.get(source.getAppId());
+        if (appId.equals(source.getAppId())) {
+            return buildVO(source, owner, scopes);
+        }
+        return buildSummaryVO(source, owner);
     }
 
-    private static FileSourceVO buildVO(FileSourceDTO fileSourceDTO, ResourceScope resourceScope,
-                                        Map<Long, ResourceScope> sharedScopes) {
+    private static FileSourceVO buildSummaryVO(FileSourceDTO fileSourceDTO, ResourceScope resourceScope) {
         FileSourceVO fileSourceVO = new FileSourceVO();
         fileSourceVO.setId(fileSourceDTO.getId());
         fileSourceVO.setScopeType(resourceScope.getType().getValue());
@@ -206,10 +210,18 @@ public class FileSourceDTO {
             status = 0;
         }
         fileSourceVO.setStatus(status);
-        fileSourceVO.setFileSourceType(FileSourceTypeDTO.toVO(fileSourceDTO.getFileSourceType()));
         fileSourceVO.setStorageType(fileSourceDTO.getFileSourceType().getStorageType());
-        fileSourceVO.setFileSourceInfoMap(fileSourceDTO.getFileSourceInfoMap());
         fileSourceVO.setPublicFlag(fileSourceDTO.getPublicFlag());
+        fileSourceVO.setCreator(fileSourceDTO.getCreator());
+        fileSourceVO.setLastModifyTime(fileSourceDTO.getLastModifyTime());
+        return fileSourceVO;
+    }
+
+    private static FileSourceVO buildVO(FileSourceDTO fileSourceDTO, ResourceScope resourceScope,
+                                        Map<Long, ResourceScope> sharedScopes) {
+        FileSourceVO fileSourceVO = buildSummaryVO(fileSourceDTO, resourceScope);
+        fileSourceVO.setFileSourceType(FileSourceTypeDTO.toVO(fileSourceDTO.getFileSourceType()));
+        fileSourceVO.setFileSourceInfoMap(fileSourceDTO.getFileSourceInfoMap());
         List<Long> sharedAppIdList = fileSourceDTO.getSharedAppIdList();
         List<ResourceScope> sharedScopeList = new ArrayList<>();
         for (Long appId : sharedAppIdList) {
@@ -229,10 +241,8 @@ public class FileSourceDTO {
         fileSourceVO.setWorkerSelectMode(fileSourceDTO.getWorkerSelectMode());
         fileSourceVO.setWorkerId(fileSourceDTO.getWorkerId());
         fileSourceVO.setEnable(fileSourceDTO.getEnable());
-        fileSourceVO.setCreator(fileSourceDTO.getCreator());
         fileSourceVO.setCreateTime(fileSourceDTO.getCreateTime());
         fileSourceVO.setLastModifyUser(fileSourceDTO.getLastModifyUser());
-        fileSourceVO.setLastModifyTime(fileSourceDTO.getLastModifyTime());
         return fileSourceVO;
     }
 

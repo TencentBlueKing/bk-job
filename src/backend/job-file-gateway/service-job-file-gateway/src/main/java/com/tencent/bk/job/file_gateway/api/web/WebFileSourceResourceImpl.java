@@ -197,13 +197,14 @@ public class WebFileSourceResourceImpl implements WebFileSourceResource {
             : fileSourceService.listAvailableFileSource(appId, credentialId, alias, start, pageSize, validOwnerAppIds);
         // 共享对象只用于展示，按当前页补齐，不能改变统计和分页的归属业务范围
         List<Long> missingSharedAppIds = fileSources.stream()
+            .filter(fileSource -> appId.equals(fileSource.getAppId()))
             .flatMap(fileSource -> fileSource.getSharedAppIdList().stream())
             .filter(sharedAppId -> !appScopeMap.containsKey(sharedAppId))
             .distinct()
             .collect(Collectors.toList());
         appScopeMap.putAll(getAppScopeMap(missingSharedAppIds));
         List<FileSourceVO> resultList = fileSources.stream()
-            .map(fileSource -> FileSourceDTO.toAvailableFileSourceVO(fileSource, appScopeMap))
+            .map(fileSource -> FileSourceDTO.toAvailableFileSourceVO(fileSource, appId, appScopeMap))
             .collect(Collectors.toList());
         pageData.setTotal((long) count);
         pageData.setData(resultList);

@@ -34,6 +34,7 @@ import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.file_gateway.auth.FileSourceAuthService;
 import com.tencent.bk.job.file_gateway.model.dto.FileSourceDTO;
 import com.tencent.bk.job.file_gateway.model.dto.FileSourceTypeDTO;
+import com.tencent.bk.job.file_gateway.model.resp.web.FileSourceVO;
 import com.tencent.bk.job.file_gateway.service.FileSourceService;
 import com.tencent.bk.job.manage.api.inner.ServiceApplicationResource;
 import org.junit.jupiter.api.DisplayName;
@@ -67,7 +68,7 @@ class WebFileSourceResourceImplTest {
         source.setAlias("shared");
         source.setCredentialId("credential");
         source.setFileSourceInfoMap(Map.of("key", "value"));
-        try (var context = mockStatic(JobContextUtil.class)) {
+        try (var context = mockStatic(JobContextUtil.class); var i18n = mockStatic(I18nUtil.class)) {
             when(sources.getFileSourceById(null, 1L, 10)).thenReturn(source);
             var detail = resource.getFileSourceDetail("user", new AppResourceScope(1L), "biz", "1", 10).getData();
             assertThat(detail.getId()).isEqualTo(10);
@@ -99,7 +100,7 @@ class WebFileSourceResourceImplTest {
     }
 
     @Test
-    @DisplayName("可用列表按有效归属业务计数和分页，并跳过已归档的共享对象")
+    @DisplayName("可用列表按有效归属业务分页，只有本业务文件源返回管理配置和有效共享对象")
     void listAvailableSources() {
         FileSourceService sources = mock(FileSourceService.class);
         FileSourceAuthService auth = mock(FileSourceAuthService.class);
@@ -107,18 +108,20 @@ class WebFileSourceResourceImplTest {
         WebFileSourceResourceImpl resource = new WebFileSourceResourceImpl(
             sources, auth, mock(AppScopeMappingService.class), apps);
         AppResourceScope scope = new AppResourceScope("biz", "1", 1L);
-        FileSourceDTO source = new FileSourceDTO();
-        source.setId(10);
-        source.setAppId(3L);
-        source.setStatus(1);
-        source.setFileSourceType(new FileSourceTypeDTO());
-        // 归属业务4已归档，计数和分页只保留业务集3的文件源。共享对象2已归档，仅从展示中排除。
-        source.setPublicFlag(true);
-        source.setSharedAppIdList(List.of(1L, 2L));
-        when(sources.listFileSourceOwnerAppIds(1L, null, null)).thenReturn(List.of(3L, 4L));
-        Set<Long> activeIds = Set.of(3L);
-        when(sources.countAvailableFileSource(1L, null, null, activeIds)).thenReturn(3);
-        when(sources.listAvailableFileSource(1L, null, null, 2, 2, activeIds)).thenReturn(List.of(source));
+        FileSourceDTO source = buildSharedSource();
+        FileSourceDTO own = new FileSourceDTO();
+        own.setId(11);
+        own.setAppId(1L);
+        own.setStatus(1);
+        own.setFileSourceType(new FileSourceTypeDTO());
+        own.setCredentialId("own-credential");
+        own.setPublicFlag(true);
+        own.setSharedAppIdList(List.of(2L, 5L));
+        // 归属业务4已归档，不参与分页。共享对象5已归档，仅从本业务文件源的共享范围中排除。
+        when(sources.listFileSourceOwnerAppIds(1L, null, null)).thenReturn(List.of(1L, 3L, 4L));
+        Set<Long> activeIds = Set.of(1L, 3L);
+        when(sources.countAvailableFileSource(1L, null, null, activeIds)).thenReturn(4);
+        when(sources.listAvailableFileSource(1L, null, null, 2, 2, activeIds)).thenReturn(List.of(source, own));
         AuthResult createPermission = mock(AuthResult.class);
         when(auth.authCreateFileSource(null, scope)).thenReturn(createPermission);
         when(auth.authManageFileSource(isNull(), any(), eq(10), isNull())).thenReturn(createPermission);
@@ -126,21 +129,66 @@ class WebFileSourceResourceImplTest {
 
         try (var context = mockStatic(JobContextUtil.class); var i18n = mockStatic(I18nUtil.class)) {
             when(apps.getAppScopesByAppIds(eq("default"), argThat(req -> req != null
-                && req.getAppIdList().equals(List.of(3L, 4L)))))
-                .thenReturn(Map.of(3L, new ResourceScope("biz_set", "30")));
+                && req.getAppIdList().equals(List.of(1L, 3L, 4L)))))
+                .thenReturn(Map.of(1L, scope, 3L, new ResourceScope("biz_set", "30")));
             when(apps.getAppScopesByAppIds(eq("default"), argThat(req -> req != null
-                && req.getAppIdList().equals(List.of(1L, 2L)))))
-                .thenReturn(Map.of(1L, new ResourceScope("biz", "1")));
+                && req.getAppIdList().equals(List.of(2L, 5L)))))
+                .thenReturn(Map.of(2L, new ResourceScope("biz", "2")));
             context.when(JobContextUtil::getTenantId).thenReturn("default");
             var page = resource.listAvailableFileSource("user", scope, "biz", "1", null, null, 2, 2).getData();
-            assertThat(page.getTotal()).isEqualTo(3L);
-            assertThat(page.getData()).hasSize(1);
-            var item = page.getData().get(0);
-            assertThat(item.getScopeType()).isEqualTo("biz_set");
-            assertThat(item.getScopeId()).isEqualTo("30");
-            assertThat(item.getSharedScopeList()).hasSize(1);
-            assertThat(item.getSharedScopeList().get(0).getId()).isEqualTo("1");
+            assertThat(page.getTotal()).isEqualTo(4L);
+            assertThat(page.getData()).hasSize(2);
+            assertSharedSummary(page.getData().get(0));
+            var ownItem = page.getData().get(1);
+            assertThat(ownItem.getCredentialId()).isEqualTo("own-credential");
+            assertThat(ownItem.getSharedScopeList()).extracting(ResourceScope::getId).containsExactly("2");
             verify(auth).authViewFileSource(isNull(), any(), eq(10), isNull());
         }
+    }
+
+    private FileSourceDTO buildSharedSource() {
+        FileSourceDTO source = new FileSourceDTO();
+        source.setId(10);
+        source.setAppId(3L);
+        source.setStatus(-1);
+        source.setAlias("shared");
+        source.setCode("shared-code");
+        source.setCreator("owner");
+        source.setLastModifyTime(123L);
+        FileSourceTypeDTO type = new FileSourceTypeDTO();
+        type.setStorageType("OSS");
+        source.setFileSourceType(type);
+        source.setPublicFlag(true);
+        source.setSharedAppIdList(List.of(1L, 6L));
+        source.setShareToAllApp(false);
+        source.setCredentialId("shared-credential");
+        source.setFileSourceInfoMap(Map.of("key", "value"));
+        source.setWorkerSelectMode("MANUAL");
+        source.setWorkerSelectScope("APP");
+        source.setWorkerId(100L);
+        source.setFilePrefix("prefix");
+        return source;
+    }
+
+    private void assertSharedSummary(FileSourceVO item) {
+        assertThat(item.getScopeType()).isEqualTo("biz_set");
+        assertThat(item.getScopeId()).isEqualTo("30");
+        assertThat(item.getId()).isEqualTo(10);
+        assertThat(item.getAlias()).isEqualTo("shared");
+        assertThat(item.getCode()).isEqualTo("shared-code");
+        assertThat(item.getStatus()).isZero();
+        assertThat(item.getStorageType()).isEqualTo("OSS");
+        assertThat(item.getPublicFlag()).isTrue();
+        assertThat(item.getCreator()).isEqualTo("owner");
+        assertThat(item.getLastModifyTime()).isEqualTo(123L);
+        assertThat(item.getCredentialId()).isNull();
+        assertThat(item.getFileSourceInfoMap()).isNull();
+        assertThat(item.getFileSourceType()).isNull();
+        assertThat(item.getSharedScopeList()).isNull();
+        assertThat(item.getShareToAllApp()).isNull();
+        assertThat(item.getWorkerId()).isNull();
+        assertThat(item.getWorkerSelectMode()).isNull();
+        assertThat(item.getWorkerSelectScope()).isNull();
+        assertThat(item.getFilePrefix()).isNull();
     }
 }

@@ -62,6 +62,22 @@ export default {
         return data;
       });
   },
+  getSourceAliases(ids) {
+    const requests = new Map();
+    return Promise.all(ids.map((id) => {
+      const sourceId = typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
+      if (!Number.isSafeInteger(sourceId) || sourceId <= 0) {
+        return null;
+      }
+      if (!requests.has(sourceId)) {
+        const request = this.getSourceInfo({ id: sourceId })
+          .then(({ alias }) => (alias && alias.trim() ? alias : null))
+          .catch(() => null);
+        requests.set(sourceId, request);
+      }
+      return requests.get(sourceId);
+    }));
+  },
   removeSource(params) {
     return FileSourceManageSource.removeFileSource(params)
       .then(({ data }) => data);

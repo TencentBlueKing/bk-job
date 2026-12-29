@@ -356,6 +356,7 @@
   "选择文件源文件": "Choose file(s) to transfer...",
   "请选择文件源": "",
   "搜索“所有文件源”": "Search by file source name...",
+  "无法获取文件源名称": "Unable to load file source name",
   "文件源别名": "Alais",
   "文件源标识": "ID",
   "状态": "States",

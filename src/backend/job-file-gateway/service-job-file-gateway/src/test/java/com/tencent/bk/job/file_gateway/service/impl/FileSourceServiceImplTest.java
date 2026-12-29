@@ -187,7 +187,7 @@ class FileSourceServiceImplTest {
     }
 
     @Test
-    @DisplayName("本业务可查看详情及删除私有文件源")
+    @DisplayName("本业务可查看详情、停用及删除私有文件源")
     void ownerCanViewAndManage() {
         FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
         when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
@@ -195,8 +195,25 @@ class FileSourceServiceImplTest {
             .thenReturn(AuthResult.pass(mockUser()));
         givenFileSourceManagePermission();
         assertThat(fileSourceService.getFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID)).isSameAs(source);
+        when(currentTenantFileSourceDAO.enableFileSourceById(NORMAL_USER, APP_ID, FILE_SOURCE_ID, false))
+            .thenReturn(1);
+        assertThat(fileSourceService.enableFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID, false)).isTrue();
         fileSourceService.deleteFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID);
         verify(currentTenantFileSourceDAO).deleteFileSourceById(APP_ID, FILE_SOURCE_ID);
+    }
+
+    @Test
+    @DisplayName("归属业务可重新启用已停用的文件源")
+    void reenableOwnedSource() {
+        givenFileSourceManagePermission();
+        FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
+        source.setEnable(false);
+        when(currentTenantFileSourceDAO.getFileSourceById(FILE_SOURCE_ID)).thenReturn(source);
+        when(currentTenantFileSourceDAO.enableFileSourceById(NORMAL_USER, APP_ID, FILE_SOURCE_ID, true))
+            .thenReturn(1);
+
+        assertThat(fileSourceService.enableFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID, true)).isTrue();
+        verify(currentTenantFileSourceDAO).enableFileSourceById(NORMAL_USER, APP_ID, FILE_SOURCE_ID, true);
     }
 
     @Test
@@ -296,7 +313,7 @@ class FileSourceServiceImplTest {
     }
 
     @Test
-    @DisplayName("共享接收业务即使管理鉴权通过也不能修改、删除或执行文件动作")
+    @DisplayName("共享接收业务即使管理鉴权通过也不能修改、启停、删除或执行文件动作")
     void sharingDoesNotGrantManagement() {
         givenFileSourceManagePermission();
         FileSourceDTO source = buildFileSourceDTO(null, FILE_SOURCE_ID);
@@ -309,6 +326,10 @@ class FileSourceServiceImplTest {
             .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> fileSourceService.deleteFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID))
             .isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> fileSourceService.enableFileSourceById(mockUser(), APP_ID, FILE_SOURCE_ID, false))
+            .isInstanceOfSatisfying(NotFoundException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FILE_SOURCE_NOT_EXIST));
+        verify(currentTenantFileSourceDAO, never()).enableFileSourceById(any(), any(), any(), any());
         verify(currentTenantFileSourceDAO, never()).updateFileSource(any());
         verify(currentTenantFileSourceDAO, never()).deleteFileSourceById(any(), any());
 

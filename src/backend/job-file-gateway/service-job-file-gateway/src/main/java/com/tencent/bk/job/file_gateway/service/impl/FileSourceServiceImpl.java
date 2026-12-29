@@ -326,10 +326,7 @@ public class FileSourceServiceImpl implements FileSourceService {
     )
     public Boolean enableFileSourceById(User user, Long appId, Integer id, Boolean enableFlag) {
         authManage(user, appId, id);
-        FileSourceDTO fileSource = getFileSourceById(id);
-        if (fileSource == null) {
-            throw new NotFoundException(ErrorCode.FILE_SOURCE_NOT_EXIST);
-        }
+        FileSourceDTO fileSource = getFileSourceById(appId, id);
 
         // 审计
         ActionAuditContext.current()
