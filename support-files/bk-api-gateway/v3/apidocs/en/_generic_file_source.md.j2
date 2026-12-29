@@ -1,5 +1,7 @@
 ##### file_source
 
+> The per-target source file entry limit is disabled by default. A suggested value is 200 (`job.execute.limit.fileTask.maxSourceFileEntriesPerTarget`). Sum paths across all sources, counting each path once per source host or container. Directories and wildcards each count as one path regardless of how many files they match.
+
 | Fields           | Type   | Required | Description                                                                                                                                                                                                                                                                                                            |
 |------------------|--------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | file_list        | array  | yes      | Support multiple files. If the file source type is a server file, fill in the absolute path array of the source file; If the file source type is a third-party file source, the path filled in for the COS file source is "bucket name/file path", for example: testbucket/test.txt                                    |

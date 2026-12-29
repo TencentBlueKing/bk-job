@@ -53,6 +53,7 @@ import com.tencent.bk.job.execute.common.constants.RunStatusEnum;
 import com.tencent.bk.job.execute.common.constants.StepExecuteTypeEnum;
 import com.tencent.bk.job.execute.common.constants.TaskStartupModeEnum;
 import com.tencent.bk.job.execute.common.constants.TaskTypeEnum;
+import com.tencent.bk.job.execute.config.JobExecuteConfig;
 import com.tencent.bk.job.execute.constants.StepOperationEnum;
 import com.tencent.bk.job.execute.engine.model.TaskVariableDTO;
 import com.tencent.bk.job.execute.metrics.ExecuteMetricsConstants;
@@ -74,6 +75,7 @@ import com.tencent.bk.job.execute.model.web.request.WebTaskExecuteRequest;
 import com.tencent.bk.job.execute.model.web.vo.ExecuteFileDestinationInfoVO;
 import com.tencent.bk.job.execute.model.web.vo.ExecuteFileSourceInfoVO;
 import com.tencent.bk.job.execute.model.web.vo.ExecuteVariableVO;
+import com.tencent.bk.job.execute.model.web.vo.FileTaskLimitVO;
 import com.tencent.bk.job.execute.model.web.vo.StepExecuteVO;
 import com.tencent.bk.job.execute.model.web.vo.StepOperationVO;
 import com.tencent.bk.job.execute.model.web.vo.TaskExecuteVO;
@@ -105,12 +107,21 @@ import static com.tencent.bk.job.common.constant.TaskVariableTypeEnum.STRING;
 public class WebExecuteTaskResourceImpl implements WebExecuteTaskResource {
     private final TaskExecuteService taskExecuteService;
     private final StepInstanceService stepInstanceService;
+    private final JobExecuteConfig jobExecuteConfig;
 
     @Autowired
     public WebExecuteTaskResourceImpl(TaskExecuteService taskExecuteService,
-                                      StepInstanceService stepInstanceService) {
+                                      StepInstanceService stepInstanceService,
+                                      JobExecuteConfig jobExecuteConfig) {
         this.taskExecuteService = taskExecuteService;
         this.stepInstanceService = stepInstanceService;
+        this.jobExecuteConfig = jobExecuteConfig;
+    }
+
+    @Override
+    public Response<FileTaskLimitVO> getFileTaskLimit() {
+        return Response.buildSuccessResp(new FileTaskLimitVO(jobExecuteConfig.getFileTasksMax(),
+            jobExecuteConfig.getFileTaskMaxSourceFileEntriesPerTarget()));
     }
 
     @Override

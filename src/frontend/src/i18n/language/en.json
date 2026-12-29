@@ -170,6 +170,8 @@
   "已添加": "added",
   "上传失败（本地文件最大仅支持": "Upload failed (local file maximum size limit",
   "源文件": "File source",
+  "单目标源文件条目上限": "Each target can receive up to {max} source file entries. Directories and wildcards each count as one path regardless of how many files they match.",
+  "单目标源文件条目超限": "Each target would receive at least {count} source file entries, exceeding the limit of {max}. Reduce the entries, archive files, or split the transfer into batches. Directories and wildcards each count as one path regardless of how many files they match.",
   "添加服务器文件": "Remote file",
   "添加本地文件": "Local file",
   "添加本地文件会有同名文件覆盖风险": "Please mind the duplicate file name",

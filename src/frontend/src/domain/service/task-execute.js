@@ -34,6 +34,10 @@ import GlobalVariableModel from '@model/task/global-variable';
 import TaskExecuteSource from '../source/task-execute';
 
 export default {
+  fetchFileTaskLimit() {
+    return TaskExecuteSource.getFileTaskLimit()
+      .then(({ data }) => data);
+  },
   taskExecution(params) {
     return TaskExecuteSource.taskExecution(params)
       .then(({ data }) => data);

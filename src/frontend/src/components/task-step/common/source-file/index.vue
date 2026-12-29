@@ -62,6 +62,10 @@
             type="info" />
         </span>
       </div>
+      <bk-alert
+        v-if="maxSourceFileEntriesPerTarget > 0 && sourceFileEntries > maxSourceFileEntriesPerTarget"
+        type="warning"
+        :title="$t('单目标源文件条目超限', { count: sourceFileEntries, max: maxSourceFileEntriesPerTarget })" />
       <view-file
         v-show="showFileView"
         ref="serverFileView"
@@ -75,6 +79,11 @@
     <div
       id="uploadFileTips"
       class="upload-file-tips">
+      <div
+        v-if="maxSourceFileEntriesPerTarget > 0"
+        class="row">
+        {{ $t('单目标源文件条目上限', { max: maxSourceFileEntriesPerTarget }) }}
+      </div>
       <div class="row">
         {{ $t('支持中文文件名，本地上传文件大小不能超过') }} {{ fileMaxUploadSize }}
       </div>
@@ -95,6 +104,7 @@
   import { mapMutations } from 'vuex';
 
   import QuertGlobalSettingService from '@service/query-global-setting';
+  import TaskExecuteService from '@service/task-execute';
 
   import I18n from '@/i18n';
 
@@ -126,10 +136,33 @@
         isConfigLoading: true,
         isAddServerFile: false,
         sourceFileList: [],
+        maxSourceFileEntriesPerTarget: 0,
         showFileView: false,
         fileMaxUploadSize: '2GB',
         ENABLE_FEATURE_FILE_MANAGE: false,
       };
+    },
+    computed: {
+      sourceFileEntries() {
+        return this.sourceFileList.reduce((total, source) => {
+          const paths = source.fileLocation.length;
+          if (!source.isServerFile || source.host.variable) {
+            return total + paths;
+          }
+          const {
+            hostList = [],
+            containerList = [],
+            nodeList = [],
+            dynamicGroupList = [],
+            containerFilterList = [],
+          } = source.host.executeObjectsInfo;
+          // 动态来源由后端解析，前端仅按路径数估算下限。
+          if (nodeList.length || dynamicGroupList.length || containerFilterList.length) {
+            return total + paths;
+          }
+          return total + paths * (hostList.length + containerList.length);
+        }, 0);
+      },
     },
     watch: {
       data: {
@@ -250,6 +283,13 @@
         placement: 'right-start',
       };
       this.fetchJobConfig();
+      TaskExecuteService.fetchFileTaskLimit()
+        .then(({ maxSourceFileEntriesPerTarget }) => {
+          this.maxSourceFileEntriesPerTarget = maxSourceFileEntriesPerTarget;
+        })
+        .catch(() => {
+          this.maxSourceFileEntriesPerTarget = 0;
+        });
     },
     mounted() {
       const unWatch = this.$watch(() => this.$refs.serverFileView.isShow, (value) => {
