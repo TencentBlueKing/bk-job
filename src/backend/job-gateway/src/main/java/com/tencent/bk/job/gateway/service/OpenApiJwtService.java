@@ -31,6 +31,11 @@ import java.security.PublicKey;
 public interface OpenApiJwtService {
 
     /**
+     * 仅使用蓝鲸网关公钥验证应用身份，不要求用户身份。验证失败返回 null。
+     */
+    String verifyApiGatewayApp(String token);
+
+    /**
      * 从jwt提取数据
      *
      * @param token token

@@ -35,7 +35,6 @@ import com.tencent.bk.job.common.model.dto.ResourceScope;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
 import com.tencent.bk.job.common.tenant.TenantEnvService;
 import com.tencent.bk.job.common.util.JobContextUtil;
-import com.tencent.bk.sdk.iamv4.callback.V4CallbackAuthUtil;
 import com.tencent.bk.sdk.iamv4.callback.constants.V4CallbackMethod;
 import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackFilterDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackPageDTO;
@@ -57,7 +56,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * IAM v4 资源实例回调基类。负责回调请求的 Basic token 校验、按 method 分发，以及父级实例到 Job 业务的转换。
+ * IAM v4 资源实例回调基类。负责设置租户上下文、按 method 分发，以及父级实例到 Job 业务的转换。
  *
  * <p>各资源类型的 v4 回调实现继承本类，只需实现 {@link #listInstance} 与 {@link #fetchInstanceInfo}。</p>
  */
@@ -97,7 +96,7 @@ public abstract class BaseIamV4CallbackService {
     }
 
     /**
-     * 回调统一入口：先做 token 认证，再按 method 分发。
+     * 回调统一入口：设置租户上下文，再按 method 分发。
      *
      * <p>按蓝鲸新版 API 协议，成功返回 2xx + {@code {"data":...}}，失败返回非 2xx + {@code {"error":...}}；
      * 请求头 {@code X-Request-Id} 原样回传，便于与权限中心对账排查。</p>
@@ -117,14 +116,7 @@ public abstract class BaseIamV4CallbackService {
             return buildResponse(HttpStatus.BAD_REQUEST, requestId,
                 V4CallbackResp.fail("INVALID_REQUEST", "Header " + JobCommonHeaders.BK_TENANT_ID + " is required"));
         }
-        // 取回调 token 依赖租户，认证前先把租户确定下来并写入上下文
         JobContextUtil.setUser(new User(effectiveTenantId, null, null));
-
-        if (!authenticate(effectiveTenantId, authorization)) {
-            log.warn("IAM v4 callback authenticate failed, reject|requestId={}", requestId);
-            return buildResponse(HttpStatus.UNAUTHORIZED, requestId,
-                V4CallbackResp.fail("UNAUTHORIZED", "Invalid IAM v4 callback token"));
-        }
 
         V4CallbackMethod method = V4CallbackMethod.of(request.getMethod());
         if (method == null) {
@@ -159,16 +151,6 @@ public abstract class BaseIamV4CallbackService {
             builder.header(IamV4Header.X_REQUEST_ID, requestId);
         }
         return builder.body(body);
-    }
-
-    private boolean authenticate(String tenantId, String authorization) {
-        try {
-            String token = iamV4AuthService.getAuthToken(tenantId);
-            return V4CallbackAuthUtil.verify(authorization, token);
-        } catch (Exception e) {
-            log.error("Get IAM v4 auth token failed while authenticating callback", e);
-            return false;
-        }
     }
 
     /**

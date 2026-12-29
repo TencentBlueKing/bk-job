@@ -170,6 +170,33 @@ public class OpenApiJwtServiceImpl implements OpenApiJwtService {
     }
 
     @Override
+    public String verifyApiGatewayApp(String token) {
+        if (StringUtils.isBlank(token) || bkApiGatewayJwtPublicKey == null) {
+            return null;
+        }
+        // 回调只信任 APIGW，不按来源头选择公钥，也不复用 ESB 和测试环境的验签缓存。
+        try {
+            Claims claims = verifySignedClaims(token, bkApiGatewayJwtPublicKey);
+            if (claims.getExpiration() == null) {
+                return null;
+            }
+            LinkedHashMap<?, ?> app = extractVerifiedApp(claims);
+            return app == null ? null : extractAppCode(app);
+        } catch (Exception e) {
+            log.warn("Invalid APIGW JWT: {}", e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private Claims verifySignedClaims(String token, PublicKey publicKey) {
+        return Jwts.parser()
+            .verifyWith(publicKey)
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+    }
+
+    @Override
     public BkGwJwtInfo extractFromJwt(String token) {
         if (requestFromApiGw()) {
             log.debug("Extract bkApiGateway jwt");
@@ -194,25 +221,16 @@ public class OpenApiJwtServiceImpl implements OpenApiJwtService {
 
         BkGwJwtInfo bkGwJwtInfo;
         try {
-            Claims claims = Jwts.parser()
-                .verifyWith(publicKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+            Claims claims = verifySignedClaims(token, publicKey);
             String appCode = "";
             String username = null;
             if (claims.get("app") != null) {
-                LinkedHashMap appProps = claims.get("app", LinkedHashMap.class);
-                if (appProps == null) {
-                    log.warn("Invalid JWT token, app is null!");
-                    return null;
-                }
-                boolean isVerified = appProps.get("verified") != null && (boolean) appProps.get("verified");
-                if (!isVerified) {
+                LinkedHashMap<?, ?> app = extractVerifiedApp(claims);
+                if (app == null) {
                     log.warn("App info not verified");
                     return null;
                 }
-                appCode = extractAppCode(appProps);
+                appCode = extractAppCode(app);
             }
 
             if (claims.get("user") != null) {
@@ -246,7 +264,12 @@ public class OpenApiJwtServiceImpl implements OpenApiJwtService {
         return bkGwJwtInfo;
     }
 
-    private String extractAppCode(LinkedHashMap appProps) {
+    private LinkedHashMap<?, ?> extractVerifiedApp(Claims claims) {
+        LinkedHashMap<?, ?> app = claims.get("app", LinkedHashMap.class);
+        return app != null && Boolean.TRUE.equals(app.get("verified")) ? app : null;
+    }
+
+    private String extractAppCode(LinkedHashMap<?, ?> appProps) {
         String appCode = (String) appProps.get("app_code");
         if (StringUtils.isEmpty(appCode)) {
             appCode = (String) appProps.get("bk_app_code");
