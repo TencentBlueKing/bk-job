@@ -26,16 +26,25 @@ package com.tencent.bk.job.manage.api.iam.v4.impl;
 
 import com.tencent.bk.job.common.iam.constant.IamV4ResourceTypeId;
 import com.tencent.bk.job.common.iam.service.BaseIamV4CallbackService;
+import com.tencent.bk.job.common.model.PageData;
+import com.tencent.bk.job.common.service.AppScopeMappingService;
+import com.tencent.bk.job.common.tenant.TenantEnvService;
+import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.crontab.api.iam.v4.IamV4CronCallbackResource;
 import com.tencent.bk.job.file_gateway.api.iam.v4.IamV4FileSourceCallbackResource;
+import com.tencent.bk.job.manage.model.query.ScriptQuery;
+import com.tencent.bk.job.manage.service.PublicScriptService;
 import com.tencent.bk.sdk.iamv4.callback.constants.V4CallbackMethod;
 import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackFilterDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackParentDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.request.V4CallbackRequestDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4CallbackResp;
+import com.tencent.bk.sdk.iamv4.constants.IamV4Header;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -49,6 +58,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -78,7 +88,7 @@ class IamV4CallbackDispatchTest {
             BaseIamV4CallbackService handler = mock(BaseIamV4CallbackService.class);
             when(handler.getResourceType()).thenReturn(resourceType);
             // 用响应体回传命中的资源类型，便于断言
-            when(handler.baseCallback(anyString(), anyString(), anyString(), any()))
+            when(handler.baseCallback(anyString(), anyString(), any()))
                 .thenReturn(ResponseEntity.<V4CallbackResp<?>>ok(V4CallbackResp.ok(resourceType)));
             services.add(handler);
         }
@@ -124,14 +134,14 @@ class IamV4CallbackDispatchTest {
         request.setType(IamV4ResourceTypeId.BIZ);
         request.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
 
-        assertThat(dataOf(dispatcher.callback(TENANT_ID, "Basic x", "req-1", request)))
+        assertThat(dataOf(dispatcher.callback(TENANT_ID, "req-1", request)))
             .isEqualTo(IamV4ResourceTypeId.BIZ);
 
         V4CallbackRequestDTO containerRequest = new V4CallbackRequestDTO();
         containerRequest.setType(IamV4ResourceTypeId.BIZ_CONTAINER);
         containerRequest.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
 
-        assertThat(dataOf(dispatcher.callback(TENANT_ID, "Basic x", "req-1", containerRequest)))
+        assertThat(dataOf(dispatcher.callback(TENANT_ID, "req-1", containerRequest)))
             .isEqualTo(IamV4ResourceTypeId.BIZ_CONTAINER);
     }
 
@@ -145,20 +155,99 @@ class IamV4CallbackDispatchTest {
         filter.setIds(Collections.singletonList("300"));
         request.setFilter(filter);
 
-        assertThat(dataOf(dispatcher.callback(TENANT_ID, "Basic x", "req-1", request)))
+        assertThat(dataOf(dispatcher.callback(TENANT_ID, "req-1", request)))
             .isEqualTo(IamV4ResourceTypeId.MODULE);
     }
 
+    @AfterEach
+    void tearDown() {
+        JobContextUtil.unsetContext();
+    }
+
     @Test
-    @DisplayName("数据在其他微服务的资源类型：转发且原样带上租户、认证头与 X-Request-Id")
-    void remoteResourceForwardedWithHeaders() {
+    @DisplayName("单租户搜索：缺少租户头时以默认租户和关键字查询公共脚本")
+    void searchWithDefaultTenant() {
+        PublicScriptService scripts = mock(PublicScriptService.class);
+        when(scripts.listPageScript(any())).thenReturn(PageData.emptyPageData(0, 20));
+        services.add(new IamV4PublicScriptCallbackService(scripts, mock(AppScopeMappingService.class),
+            mock(TenantEnvService.class)));
+        dispatcher = new IamV4CallbackResourceImpl(services, cronCallbackResource, fileSourceCallbackResource);
         V4CallbackRequestDTO request = new V4CallbackRequestDTO();
-        request.setType(IamV4ResourceTypeId.CRON);
+        request.setType(IamV4ResourceTypeId.PUBLIC_SCRIPT);
         request.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
+        V4CallbackFilterDTO filter = new V4CallbackFilterDTO();
+        filter.setKeyword("demo");
+        request.setFilter(filter);
 
-        dispatcher.callback(TENANT_ID, "Basic x", "req-1", request);
+        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback(null, "req-1", request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().getFirst(IamV4Header.X_REQUEST_ID)).isEqualTo("req-1");
+        ArgumentCaptor<ScriptQuery> query = ArgumentCaptor.forClass(ScriptQuery.class);
+        verify(scripts).listPageScript(query.capture());
+        assertThat(query.getValue().getTenantId()).isEqualTo(TENANT_ID);
+        assertThat(query.getValue().getName()).isEqualTo("demo");
+    }
 
-        verify(cronCallbackResource).callback(TENANT_ID, "Basic x", "req-1", request);
+    @Test
+    @DisplayName("多租户详情回调必须指定租户，成功和失败都回传请求 ID")
+    void fetchRequiresTenant() {
+        TenantEnvService tenants = mock(TenantEnvService.class);
+        when(tenants.isTenantEnabled()).thenReturn(true);
+        PublicScriptService scripts = mock(PublicScriptService.class);
+        services.add(new IamV4PublicScriptCallbackService(scripts, mock(AppScopeMappingService.class), tenants));
+        dispatcher = new IamV4CallbackResourceImpl(services, cronCallbackResource, fileSourceCallbackResource);
+        V4CallbackRequestDTO request = new V4CallbackRequestDTO();
+        request.setType(IamV4ResourceTypeId.PUBLIC_SCRIPT);
+        request.setMethod(V4CallbackMethod.FETCH_INSTANCE_INFO.getValue());
+        V4CallbackFilterDTO filter = new V4CallbackFilterDTO();
+        filter.setIds(Collections.singletonList("script-1"));
+        request.setFilter(filter);
+
+        ResponseEntity<V4CallbackResp<?>> missing = dispatcher.callback(null, "req-2", request);
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(missing.getHeaders().getFirst(IamV4Header.X_REQUEST_ID)).isEqualTo("req-2");
+        verifyNoInteractions(scripts);
+
+        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback("tenant-a", "req-3", request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().getFirst(IamV4Header.X_REQUEST_ID)).isEqualTo("req-3");
+        assertThat(JobContextUtil.getTenantId()).isEqualTo("tenant-a");
+        verify(scripts).listScriptBasicInfoByScriptIds(filter.getIds());
+    }
+
+    @Test
+    @DisplayName("跨服务回调：定时任务和文件源均原样转发租户、请求体与 X-Request-Id")
+    void remoteResourceForwardedWithHeaders() {
+        V4CallbackRequestDTO cron = new V4CallbackRequestDTO();
+        cron.setType(IamV4ResourceTypeId.CRON);
+        cron.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
+        dispatcher.callback("tenant-a", "req-1", cron);
+        verify(cronCallbackResource).callback("tenant-a", "req-1", cron);
+
+        V4CallbackRequestDTO fileSource = new V4CallbackRequestDTO();
+        fileSource.setType(IamV4ResourceTypeId.FILE_SOURCE);
+        fileSource.setMethod(V4CallbackMethod.FETCH_INSTANCE_INFO.getValue());
+        dispatcher.callback("tenant-b", "req-2", fileSource);
+        verify(fileSourceCallbackResource).callback("tenant-b", "req-2", fileSource);
+    }
+
+    @Test
+    @DisplayName("轻量模式：定时任务和文件源优先命中本地处理器")
+    void assembledResourcesHandledLocally() {
+        for (String type : Arrays.asList(IamV4ResourceTypeId.CRON, IamV4ResourceTypeId.FILE_SOURCE)) {
+            BaseIamV4CallbackService handler = mock(BaseIamV4CallbackService.class);
+            when(handler.getResourceType()).thenReturn(type);
+            services.add(handler);
+        }
+        dispatcher = new IamV4CallbackResourceImpl(services, cronCallbackResource, fileSourceCallbackResource);
+        for (BaseIamV4CallbackService handler : services) {
+            V4CallbackRequestDTO request = new V4CallbackRequestDTO();
+            request.setType(handler.getResourceType());
+            request.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
+            dispatcher.callback(TENANT_ID, "req-1", request);
+            verify(handler).baseCallback(TENANT_ID, "req-1", request);
+        }
+        verifyNoInteractions(cronCallbackResource, fileSourceCallbackResource);
     }
 
     @Test
@@ -168,7 +257,7 @@ class IamV4CallbackDispatchTest {
         request.setType("unknown_type");
         request.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
 
-        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback(TENANT_ID, "Basic x", "req-1", request);
+        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback(TENANT_ID, "req-1", request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
@@ -179,7 +268,7 @@ class IamV4CallbackDispatchTest {
         V4CallbackRequestDTO request = new V4CallbackRequestDTO();
         request.setMethod(V4CallbackMethod.LIST_INSTANCE.getValue());
 
-        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback(TENANT_ID, "Basic x", "req-1", request);
+        ResponseEntity<V4CallbackResp<?>> response = dispatcher.callback(TENANT_ID, "req-1", request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
@@ -198,7 +287,7 @@ class IamV4CallbackDispatchTest {
         parent.setId("1");
         filter.setParent(parent);
         request.setFilter(filter);
-        return dataOf(dispatcher.callback(TENANT_ID, "Basic x", "req-1", request));
+        return dataOf(dispatcher.callback(TENANT_ID, "req-1", request));
     }
 
     private String dataOf(ResponseEntity<V4CallbackResp<?>> response) {

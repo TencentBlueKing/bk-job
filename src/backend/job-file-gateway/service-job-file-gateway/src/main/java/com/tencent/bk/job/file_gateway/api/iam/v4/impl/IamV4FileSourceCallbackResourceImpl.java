@@ -42,7 +42,6 @@ import com.tencent.bk.sdk.iamv4.callback.dto.response.V4BaseInstanceDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4CallbackResp;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4InstanceInfoDTO;
 import com.tencent.bk.sdk.iamv4.callback.dto.response.V4ListInstanceDataDTO;
-import com.tencent.bk.sdk.iamv4.service.IamV4AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,9 +69,8 @@ public class IamV4FileSourceCallbackResourceImpl extends BaseIamV4CallbackServic
     @Autowired
     public IamV4FileSourceCallbackResourceImpl(FileSourceService fileSourceService,
                                                AppScopeMappingService appScopeMappingService,
-                                               TenantEnvService tenantEnvService,
-                                               IamV4AuthService iamV4AuthService) {
-        super(appScopeMappingService, tenantEnvService, iamV4AuthService);
+                                               TenantEnvService tenantEnvService) {
+        super(appScopeMappingService, tenantEnvService);
         this.fileSourceService = fileSourceService;
     }
 
@@ -83,10 +81,9 @@ public class IamV4FileSourceCallbackResourceImpl extends BaseIamV4CallbackServic
 
     @Override
     public ResponseEntity<V4CallbackResp<?>> callback(String tenantId,
-                                                      String authorization,
                                                       String requestId,
                                                       V4CallbackRequestDTO callbackRequest) {
-        return baseCallback(tenantId, authorization, requestId, callbackRequest);
+        return baseCallback(tenantId, requestId, callbackRequest);
     }
 
     @Override

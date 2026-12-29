@@ -29,7 +29,6 @@ import com.tencent.bk.job.common.iam.constant.IamV4ResourceTypeId;
 import com.tencent.bk.job.common.service.AppScopeMappingService;
 import com.tencent.bk.job.common.tenant.TenantEnvService;
 import com.tencent.bk.job.manage.service.ApplicationService;
-import com.tencent.bk.sdk.iamv4.service.IamV4AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -44,9 +43,8 @@ public class IamV4TenantSetCallbackService extends AbstractIamV4AppCallbackServi
     @Autowired
     public IamV4TenantSetCallbackService(ApplicationService applicationService,
                                               AppScopeMappingService appScopeMappingService,
-                                              TenantEnvService tenantEnvService,
-                                              IamV4AuthService iamV4AuthService) {
-        super(applicationService, appScopeMappingService, tenantEnvService, iamV4AuthService);
+                                              TenantEnvService tenantEnvService) {
+        super(applicationService, appScopeMappingService, tenantEnvService);
     }
 
     @Override
