@@ -22,7 +22,7 @@
  * IN THE SOFTWARE.
  */
 
-package com.tencent.bk.job.gateway.filter.iam;
+package com.tencent.bk.job.gateway.filter.esb;
 
 import com.tencent.bk.job.common.constant.JobCommonHeaders;
 import com.tencent.bk.job.common.esb.config.EsbProperties;
@@ -50,9 +50,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class CheckIamV4AppGatewayFilterFactoryTest {
+class CheckOpenApiJwtWithoutUserGatewayFilterFactoryTest {
 
-    private static final String PATH = "/iamv4/api/v1/callback";
+    private static final String PATH = "/api/test";
     private static final KeyPair APIGW = Jwts.SIG.RS256.keyPair().build();
     private static final Map<String, Object> APP = Map.of("app_code", "bk_iam_v4", "verified", true);
     private OpenApiJwtServiceImpl jwtService;
@@ -68,11 +68,13 @@ class CheckIamV4AppGatewayFilterFactoryTest {
         TenantEnvService tenants = mock(TenantEnvService.class);
         when(tenants.isTenantEnabled()).thenReturn(true);
         jwtService = new OpenApiJwtServiceImpl(keys, config, mock(EsbProperties.class), tenants);
-        filter = new CheckIamV4AppGatewayFilterFactory(jwtService).apply(new CheckIamV4AppGatewayFilterFactory.Config());
+        filter = new CheckOpenApiJwtWithoutUserGatewayFilterFactory(jwtService)
+            .apply(new CheckOpenApiJwtWithoutUserGatewayFilterFactory.Config());
     }
 
     @Test
     void verifiesApplicationWithoutUserOrSourceHeader() {
+        assertForwarded(Map.of("app_code", "demo_app", "verified", true), "demo_app", false);
         assertForwarded(APP, "bk_iam_v4", false);
         assertForwarded(Map.of("bk_app_code", "bk_audit", "verified", true), "bk_audit", true);
     }

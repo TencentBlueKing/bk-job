@@ -304,7 +304,7 @@ data:
                     - Path=/iamv4/api/v1/callback
                   filters:
                     - RecordIamAccessLog
-                    - CheckIamV4App
+                    - CheckOpenApiJwtWithoutUser
                     - CheckTenant
                     - AddEsbLangHeader
                 {{- if eq (include "job.profileIsDev" .) "true" }}
@@ -473,7 +473,7 @@ data:
                     - Path=/iamv4/api/v1/callback
                   filters:
                     - RecordIamAccessLog
-                    - CheckIamV4App
+                    - CheckOpenApiJwtWithoutUser
                     - CheckTenant
                     - AddEsbLangHeader
                 {{- end }}

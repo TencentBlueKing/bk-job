@@ -213,7 +213,7 @@ spring:
             - Path=/iamv4/api/v1/callback
           filters:
             - RecordIamAccessLog
-            - CheckIamV4App
+            - CheckOpenApiJwtWithoutUser
             - AddEsbLangHeader
 server:
   http:

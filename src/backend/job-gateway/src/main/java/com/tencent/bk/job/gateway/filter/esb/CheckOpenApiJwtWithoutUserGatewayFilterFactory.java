@@ -22,7 +22,7 @@
  * IN THE SOFTWARE.
  */
 
-package com.tencent.bk.job.gateway.filter.iam;
+package com.tencent.bk.job.gateway.filter.esb;
 
 import com.tencent.bk.job.common.constant.JobCommonHeaders;
 import com.tencent.bk.job.common.util.RequestUtil;
@@ -42,17 +42,17 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.StandardCharsets;
 
 /**
- * IAM V4 回调仅校验 APIGW 签发的应用身份，资源权限由 APIGW 控制。
+ * 校验 APIGW 签发的应用身份，不要求用户身份。资源权限由 APIGW 控制。
  */
 @Component
-public class CheckIamV4AppGatewayFilterFactory
-    extends AbstractGatewayFilterFactory<CheckIamV4AppGatewayFilterFactory.Config> {
+public class CheckOpenApiJwtWithoutUserGatewayFilterFactory
+    extends AbstractGatewayFilterFactory<CheckOpenApiJwtWithoutUserGatewayFilterFactory.Config> {
 
     private static final String REQUEST_ID = "X-Request-Id";
     private final OpenApiJwtService openApiJwtService;
 
     @Autowired
-    public CheckIamV4AppGatewayFilterFactory(OpenApiJwtService openApiJwtService) {
+    public CheckOpenApiJwtWithoutUserGatewayFilterFactory(OpenApiJwtService openApiJwtService) {
         super(Config.class);
         this.openApiJwtService = openApiJwtService;
     }
