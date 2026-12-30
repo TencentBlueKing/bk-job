@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.manage.service;
 
+import com.tencent.bk.job.common.constant.JobResourceTypeEnum;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
 import com.tencent.bk.job.common.model.PageData;
 import com.tencent.bk.job.common.model.User;
@@ -33,6 +34,7 @@ import com.tencent.bk.job.manage.model.dto.TagDTO;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @since 30/9/2019 16:48
@@ -130,7 +132,15 @@ public interface TagService {
      */
     void deleteTag(User user, long appId, Long tagId);
 
+    /**
+     * 查询业务标签或公共标签的引用，供统计使用。
+     */
     List<ResourceTagDTO> listResourceTagsByTagId(Long appId, Long tagId);
+
+    /**
+     * 批量更新关联前，按当前业务严格校验来源标签。
+     */
+    List<ResourceTagDTO> listResourceTagsForUpdate(long appId, Long tagId);
 
     List<ResourceTagDTO> listResourcesTagsByTagIdAndResourceType(Long appId, Long tagId, Integer resourceType);
 
@@ -146,11 +156,10 @@ public interface TagService {
 
     boolean batchSaveResourceTags(List<ResourceTagDTO> resourceTags);
 
-    void batchPatchResourceTags(List<ResourceTagDTO> addResourceTags, List<ResourceTagDTO> deleteResourceTags);
+    void batchPatchResourceTags(User user, long appId, Map<JobResourceTypeEnum, Set<String>> resourceGroups,
+                                List<Long> addTagIds, List<Long> deleteTagIds);
 
     void patchResourceTags(Integer resourceType, String resourceId, List<Long> latestTagIds);
-
-    List<ResourceTagDTO> buildResourceTags(Integer resourceType, List<String> resourceIds, List<Long> tagIds);
 
     Map<Long, Long> countResourcesByTag(List<ResourceTagDTO> tags);
 

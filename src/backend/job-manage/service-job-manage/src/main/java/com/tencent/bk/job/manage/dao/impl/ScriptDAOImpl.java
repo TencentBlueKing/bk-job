@@ -281,6 +281,18 @@ public class ScriptDAOImpl implements ScriptDAO {
     }
 
     @Override
+    public List<String> listScriptIdsInScope(String tenantId, long appId, Collection<String> scriptIds) {
+        ScriptScopeEnum scope = appId == PUBLIC_APP_ID ? ScriptScopeEnum.PUBLIC : ScriptScopeEnum.APP;
+        return dslContext.select(TB_SCRIPT.ID).from(TB_SCRIPT)
+            .where(TB_SCRIPT.TENANT_ID.eq(tenantId))
+            .and(TB_SCRIPT.APP_ID.eq(ULong.valueOf(appId)))
+            .and(TB_SCRIPT.IS_PUBLIC.eq(UByte.valueOf(scope.getValue())))
+            .and(TB_SCRIPT.IS_DELETED.eq(UByte.valueOf(0)))
+            .and(TB_SCRIPT.ID.in(scriptIds))
+            .fetch(TB_SCRIPT.ID);
+    }
+
+    @Override
     public ScriptDTO getScriptVersionById(long id) {
         Record record = dslContext.select(ALL_FIELDS)
             .from(TB_SCRIPT_VERSION)

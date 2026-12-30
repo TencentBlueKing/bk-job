@@ -24,7 +24,6 @@
 
 package com.tencent.bk.job.manage.api.web.impl;
 
-import com.tencent.bk.job.common.constant.JobResourceTypeEnum;
 import com.tencent.bk.job.common.i18n.service.MessageI18nService;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
 import com.tencent.bk.job.common.model.PageData;
@@ -32,7 +31,6 @@ import com.tencent.bk.job.common.model.dto.AppResourceScope;
 import com.tencent.bk.job.common.util.JobContextUtil;
 import com.tencent.bk.job.manage.api.common.ScriptDTOBuilder;
 import com.tencent.bk.job.manage.api.common.constants.JobResourceStatusEnum;
-import com.tencent.bk.job.manage.model.dto.ResourceTagDTO;
 import com.tencent.bk.job.manage.model.dto.ScriptDTO;
 import com.tencent.bk.job.manage.model.dto.ScriptSyncTemplateStepDTO;
 import com.tencent.bk.job.manage.model.dto.SyncScriptResultDTO;
@@ -268,25 +266,6 @@ public class BaseWebScriptResource {
 
         return scriptList.stream().map(ScriptConverter::convertToBasicScriptVO)
             .collect(Collectors.toList());
-    }
-
-    protected void batchPatchResourceTags(JobResourceTypeEnum resourceType,
-                                          List<String> scriptIdList,
-                                          List<Long> addTagIdList,
-                                          List<Long> deleteTagIdList) {
-        List<ResourceTagDTO> addResourceTags = null;
-        List<ResourceTagDTO> deleteResourceTags = null;
-        if (CollectionUtils.isNotEmpty(addTagIdList)) {
-            addResourceTags = tagService.buildResourceTags(resourceType.getValue(),
-                scriptIdList.stream().map(String::valueOf).collect(Collectors.toList()),
-                addTagIdList);
-        }
-        if (CollectionUtils.isNotEmpty(deleteTagIdList)) {
-            deleteResourceTags = tagService.buildResourceTags(resourceType.getValue(),
-                scriptIdList.stream().map(String::valueOf).collect(Collectors.toList()),
-                deleteTagIdList);
-        }
-        tagService.batchPatchResourceTags(addResourceTags, deleteResourceTags);
     }
 
     protected List<ScriptRelatedTemplateStepVO> listScriptSyncTemplateSteps(Long appId,

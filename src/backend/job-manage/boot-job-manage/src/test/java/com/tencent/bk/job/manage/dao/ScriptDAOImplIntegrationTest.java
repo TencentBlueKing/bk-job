@@ -24,6 +24,7 @@
 
 package com.tencent.bk.job.manage.dao;
 
+import com.tencent.bk.job.common.constant.JobConstants;
 import com.tencent.bk.job.common.constant.TenantIdConstants;
 import com.tencent.bk.job.common.model.BaseSearchCondition;
 import com.tencent.bk.job.common.model.PageData;
@@ -62,6 +63,40 @@ class ScriptDAOImplIntegrationTest {
 
     @Autowired
     private ScriptDAO scriptDAO;
+
+    @Test
+    @DisplayName("按业务筛选脚本 ID 时排除其他业务、已删除和不存在的脚本")
+    void listActiveAppScriptIds() {
+        String scriptId = "dc65a20cd91811e993a2309c2357fc12";
+        String deletedId = "d68700a6db8711e9ac466c92bf62a896";
+        String otherAppScriptId = "3507cad7db8411e9ac466c92bf62a896";
+        scriptDAO.deleteScript(deletedId);
+
+        List<String> ids = List.of(scriptId, deletedId, otherAppScriptId, "missing");
+        assertThat(scriptDAO.listScriptIdsInScope(TenantIdConstants.DEFAULT_TENANT_ID, 2L, ids))
+            .containsExactly(scriptId);
+    }
+
+    @Test
+    @DisplayName("公共脚本只在所属租户的公共范围内可见")
+    void listTenantPublicScripts() {
+        ScriptDTO script = new ScriptDTO();
+        script.setAppId(JobConstants.PUBLIC_APP_ID);
+        script.setPublicScript(true);
+        script.setTenantId("tencent");
+        script.setName("public_script");
+        script.setCategory(1);
+        script.setType(1);
+        script.setCreator("user3");
+        String scriptId = scriptDAO.saveScript(script);
+
+        List<String> ids = List.of(scriptId);
+        assertThat(scriptDAO.listScriptIdsInScope("tencent", JobConstants.PUBLIC_APP_ID, ids))
+            .containsExactly(scriptId);
+        assertThat(scriptDAO.listScriptIdsInScope(TenantIdConstants.DEFAULT_TENANT_ID, JobConstants.PUBLIC_APP_ID, ids))
+            .isEmpty();
+        assertThat(scriptDAO.listScriptIdsInScope("tencent", 2L, ids)).isEmpty();
+    }
 
     @Test
     @DisplayName("根据scriptVersionId获取脚本版本，返回结果")

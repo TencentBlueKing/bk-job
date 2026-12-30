@@ -130,12 +130,13 @@ public interface TagDAO {
     PageData<TagDTO> listPageTags(TagDTO tagQuery, BaseSearchCondition baseSearchCondition);
 
     /**
-     * 根据标签ID删除标签
+     * 根据业务和标签ID删除标签
      *
+     * @param appId 业务ID
      * @param tagId 标签ID
      * @return 是否删除成功
      */
-    boolean deleteTagById(Long tagId);
+    boolean deleteTagById(long appId, long tagId);
 
     /**
      * 业务下是否存在同名标签

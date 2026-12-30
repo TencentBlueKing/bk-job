@@ -87,6 +87,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -700,8 +702,9 @@ public class WebScriptResourceImpl extends BaseWebScriptResource implements WebS
         List<String> scriptIdList = req.getIdList();
         scriptAuthService.batchAuthResultManageScript(user, appResourceScope, scriptIdList).denyIfNoPermission();
 
-        batchPatchResourceTags(JobResourceTypeEnum.APP_SCRIPT, req.getIdList(), req.getAddTagIdList(),
-            req.getDeleteTagIdList());
+        tagService.batchPatchResourceTags(user, appResourceScope.getAppId(),
+            Collections.singletonMap(JobResourceTypeEnum.APP_SCRIPT, new HashSet<>(scriptIdList)),
+            req.getAddTagIdList(), req.getDeleteTagIdList());
 
         return Response.buildSuccessResp(true);
     }
