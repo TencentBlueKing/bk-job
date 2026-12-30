@@ -89,8 +89,8 @@
             <!-- 展示变量的主机信息 -->
             <render-server-agent
               v-else
-              :key="row.serverDesc"
-              :execute-objects-info="findVariableValue(row.serverDesc)"
+              :key="row.variable"
+              :execute-objects-info="findVariableValue(row.variable)"
               :separator="agentSeparator"
               :title="`${$t('全局变量')} - ${row.host.variable}`" />
           </td>

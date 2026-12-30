@@ -34,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
+import jakarta.validation.Valid;
 import java.util.List;
 
 /**
@@ -60,6 +61,7 @@ public class TaskFileSourceInfoVO {
     private String fileSize;
 
     @Schema(description = "主机列表")
+    @Valid
     private TaskTargetVO host;
 
     @Schema(description = "主机账号")

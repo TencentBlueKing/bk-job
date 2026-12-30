@@ -37,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
+import jakarta.validation.Valid;
 import java.util.List;
 
 @Data
@@ -45,6 +46,7 @@ import java.util.List;
 public class TaskFileStepVO {
 
     @Schema(description = "源文件列表")
+    @Valid
     private List<TaskFileSourceInfoVO> fileSourceList;
 
     @Schema(description = "目标信息")

@@ -35,6 +35,7 @@ import com.tencent.bk.job.execute.validation.ValidTimeoutLimit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
@@ -54,6 +55,7 @@ public class WebFastPushFileRequest {
      * 文件来源
      */
     @Schema(description = "源文件", required = true)
+    @Valid
     private List<ExecuteFileSourceInfoVO> fileSourceList;
 
     /**

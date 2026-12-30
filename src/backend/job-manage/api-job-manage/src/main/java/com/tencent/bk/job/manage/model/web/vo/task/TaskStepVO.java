@@ -63,7 +63,6 @@ public class TaskStepVO {
     private TaskScriptStepVO scriptStepInfo;
 
     @Schema(description = "文件步骤信息")
-    @Valid
     private TaskFileStepVO fileStepInfo;
 
     @Schema(description = "审批步骤信息")
@@ -79,6 +78,16 @@ public class TaskStepVO {
     @Schema(description = "引用的全局变量")
     private List<String> refVariables;
 
+    // 删除已有步骤时前端仍会提交原详情，忽略该详情，避免存量数据阻塞删除。
+    @Valid
+    public TaskFileStepVO getFileStepInfo() {
+        return isDeletedStep() ? null : fileStepInfo;
+    }
+
+    private boolean isDeletedStep() {
+        return delete != null && delete == 1;
+    }
+
     public void validate(boolean isCreate) throws InvalidParamException {
         if (isCreate) {
             if (id != null && id > 0) {
@@ -90,7 +99,7 @@ public class TaskStepVO {
                 throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
             }
         }
-        if (delete != null && delete == 1) {
+        if (isDeletedStep()) {
             return;
         }
         try {

@@ -117,7 +117,7 @@
                   <td>
                     <render-global-variable
                       :data="variable"
-                      :name="row.serverDesc" />
+                      :name="row.variable" />
                   </td>
                   <td>
                     <render-server-agent
