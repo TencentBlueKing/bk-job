@@ -8,6 +8,7 @@ import com.tencent.bk.job.common.exception.InternalException;
 import com.tencent.bk.job.common.exception.NotFoundException;
 import com.tencent.bk.job.common.util.file.PathUtil;
 import com.tencent.bk.job.execute.config.LocalFileConfigForExecute;
+import com.tencent.bk.job.execute.engine.util.JobSrcFileUtils;
 import com.tencent.bk.job.execute.model.FileDetailDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,7 @@ public class ArtifactoryLocalFileService {
     }
 
     public FileDetailDTO getFileDetailFromArtifactory(String filePath) {
+        JobSrcFileUtils.validateLocalFilePath(filePath);
         NodeDTO nodeDTO = getFileNodeAndHandleException(filePath);
         log.debug("nodeDTO={}", nodeDTO);
         if (nodeDTO == null) {

@@ -36,6 +36,7 @@ import com.tencent.bk.job.common.util.file.PathUtil;
 import com.tencent.bk.job.execute.common.constants.FileDistStatusEnum;
 import com.tencent.bk.job.execute.constants.Consts;
 import com.tencent.bk.job.execute.engine.model.ExecuteObject;
+import com.tencent.bk.job.execute.engine.util.JobSrcFileUtils;
 import com.tencent.bk.job.execute.model.ExecuteObjectCompositeKey;
 import com.tencent.bk.job.execute.model.FileDetailDTO;
 import com.tencent.bk.job.execute.model.StepInstanceDTO;
@@ -113,6 +114,7 @@ public class LocalFileDownloadTask implements Callable<Boolean> {
 
     private Boolean doCall() {
         String filePath = file.getFilePath();
+        JobSrcFileUtils.validateLocalFilePath(filePath);
         // 制品库的完整路径
         NodeDTO nodeDTO = artifactoryClient.queryNodeDetailForFileDownload(artifactoryProject, artifactoryRepo,
             filePath);

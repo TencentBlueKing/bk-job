@@ -129,19 +129,22 @@ public class JobSrcFileUtils {
             throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
         }
         for (FileDetailDTO file : files) {
-            String path = file == null ? null : file.getFilePath();
-            if (StringUtils.isBlank(path) || path.indexOf('\0') >= 0) {
-                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
-            }
-            String relativePath = path.replace('\\', '/');
-            if (relativePath.startsWith("/") || WINDOWS_ABSOLUTE_PATH.matcher(relativePath).lookingAt()) {
-                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
-            }
-            String[] parts = relativePath.split("/", -1);
-            String fileName = parts[parts.length - 1];
-            if (StringUtils.isBlank(fileName) || ".".equals(fileName) || Arrays.asList(parts).contains("..")) {
-                throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
-            }
+            validateLocalFilePath(file == null ? null : file.getFilePath());
+        }
+    }
+
+    public static void validateLocalFilePath(String path) {
+        if (StringUtils.isBlank(path) || path.indexOf('\0') >= 0) {
+            throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+        }
+        String relativePath = path.replace('\\', '/');
+        if (relativePath.startsWith("/") || WINDOWS_ABSOLUTE_PATH.matcher(relativePath).lookingAt()) {
+            throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
+        }
+        String[] parts = relativePath.split("/", -1);
+        String fileName = parts[parts.length - 1];
+        if (StringUtils.isBlank(fileName) || ".".equals(fileName) || Arrays.asList(parts).contains("..")) {
+            throw new InvalidParamException(ErrorCode.ILLEGAL_FILE);
         }
     }
 
