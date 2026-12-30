@@ -28,6 +28,7 @@ import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.exception.InvalidParamException;
 import com.tencent.bk.job.common.model.dto.UserRoleInfoDTO;
 import com.tencent.bk.job.common.util.date.DateUtils;
+import com.tencent.bk.job.crontab.model.CronJobCreateUpdateReq;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +65,26 @@ class CronJobInfoDTOTest {
         assertThatExceptionOfType(InvalidParamException.class)
             .isThrownBy(cronJob::validate)
             .satisfies(e -> assertThat(e.getErrorCode()).isEqualTo(expectedErrorCode));
+    }
+
+    @Test
+    @DisplayName("单独编辑定时任务仍可修改名称、执行方案、调度和通知配置")
+    void fromReqKeepsFullCronJobConfig() {
+        CronJobCreateUpdateReq req = new CronJobCreateUpdateReq();
+        req.setId(1L);
+        req.setEnable(true);
+        req.setName("edited");
+        req.setTaskPlanId(200L);
+        req.setCronExpression(VALID_CRON_EXPRESSION);
+        req.setNotifyOffset(10L);
+
+        CronJobInfoDTO cronJob = CronJobInfoDTO.fromReq("operator", 2L, req);
+        assertThat(cronJob.getId()).isEqualTo(1L);
+        assertThat(cronJob.getEnable()).isTrue();
+        assertThat(cronJob.getName()).isEqualTo("edited");
+        assertThat(cronJob.getTaskPlanId()).isEqualTo(200L);
+        assertThat(cronJob.getCronExpression()).isEqualTo(VALID_CRON_EXPRESSION);
+        assertThat(cronJob.getNotifyOffset()).isEqualTo(600L);
     }
 
     @Test

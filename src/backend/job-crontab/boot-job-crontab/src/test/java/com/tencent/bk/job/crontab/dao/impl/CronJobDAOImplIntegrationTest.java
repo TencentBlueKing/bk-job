@@ -374,6 +374,54 @@ public class CronJobDAOImplIntegrationTest {
     }
 
     @Test
+    @DisplayName("同步方案只更新变量、启停状态和修改信息，保留原任务配置")
+    void updateVariableAndEnableById() {
+        CronJobInfoDTO update = new CronJobInfoDTO();
+        update.setId(CRON_JOB_1.getId());
+        update.setAppId(CRON_JOB_1.getAppId());
+        update.setName("other-name");
+        update.setTaskTemplateId(20L);
+        update.setTaskPlanId(200L);
+        update.setScriptId("other-script");
+        update.setScriptVersionId(30L);
+        update.setExecuteTime(1800000000L);
+        update.setExecuteTimeZone("Etc/UTC");
+        update.setEndTime(1800000100L);
+        update.setVariableValue(Collections.singletonList(VARIABLE_2));
+        update.setEnable(false);
+        update.setLastModifyUser("operator");
+        update.setLastModifyTime(DateUtils.currentTimeSeconds());
+
+        assertThat(cronJobDAO.updateVariableAndEnableById(update)).isTrue();
+        CRON_JOB_1.setVariableValue(update.getVariableValue());
+        CRON_JOB_1.setEnable(false);
+        CRON_JOB_1.setLastModifyUser(update.getLastModifyUser());
+        CRON_JOB_1.setLastModifyTime(update.getLastModifyTime());
+        assertThat(cronJobDAO.getCronJobById(update.getAppId(), update.getId())).isEqualTo(CRON_JOB_1);
+
+        update.setVariableValue(Collections.emptyList());
+        update.setEnable(true);
+        assertThat(cronJobDAO.updateVariableAndEnableById(update)).isTrue();
+        CRON_JOB_1.setEnable(true);
+        assertThat(cronJobDAO.getCronJobById(update.getAppId(), update.getId())).isEqualTo(CRON_JOB_1);
+    }
+
+    @Test
+    void updateVariableAndEnableIgnoresOtherAppAndDeletedJobs() {
+        CronJobInfoDTO update = new CronJobInfoDTO();
+        update.setId(CRON_JOB_1.getId());
+        update.setAppId(CRON_JOB_1.getAppId() + 1);
+        update.setEnable(false);
+        update.setLastModifyUser("operator");
+        update.setLastModifyTime(DateUtils.currentTimeSeconds());
+        assertThat(cronJobDAO.updateVariableAndEnableById(update)).isFalse();
+
+        update.setAppId(CRON_JOB_2.getAppId());
+        update.setId(CRON_JOB_2.getId());
+        assertThat(cronJobDAO.updateVariableAndEnableById(update)).isFalse();
+    }
+
+    @Test
     void giveCronJobIdReturnDeleteSuccess() {
         CronJobInfoDTO cronJobInfoDTO = cronJobDAO.getCronJobById(CRON_JOB_1.getAppId(), CRON_JOB_1.getId());
         assertThat(cronJobInfoDTO).isEqualTo(CRON_JOB_1);

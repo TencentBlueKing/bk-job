@@ -267,13 +267,25 @@ public class CronJobInfoDTO extends EncryptEnableVariables {
         return cronJobVO;
     }
 
+    public static CronJobInfoDTO fromVariableAndEnableReq(String username, Long appId, CronJobCreateUpdateReq req) {
+        CronJobInfoDTO cronJobInfo = new CronJobInfoDTO();
+        cronJobInfo.setId(req.getId());
+        cronJobInfo.setAppId(appId);
+        cronJobInfo.setEnable(req.getEnable());
+        if (CollectionUtils.isNotEmpty(req.getVariableValue())) {
+            cronJobInfo.setVariableValue(req.getVariableValue().stream()
+                .map(CronJobVariableDTO::fromVO).collect(Collectors.toList()));
+        }
+        cronJobInfo.setLastModifyUser(username);
+        cronJobInfo.setLastModifyTime(DateUtils.currentTimeSeconds());
+        return cronJobInfo;
+    }
+
     public static CronJobInfoDTO fromReq(String username, Long appId, CronJobCreateUpdateReq cronJobCreateUpdateReq) {
         if (cronJobCreateUpdateReq == null) {
             return null;
         }
-        CronJobInfoDTO cronJobInfo = new CronJobInfoDTO();
-        cronJobInfo.setId(cronJobCreateUpdateReq.getId());
-        cronJobInfo.setAppId(appId);
+        CronJobInfoDTO cronJobInfo = fromVariableAndEnableReq(username, appId, cronJobCreateUpdateReq);
         cronJobInfo.setName(cronJobCreateUpdateReq.getName());
         if (cronJobCreateUpdateReq.getId() == null || cronJobCreateUpdateReq.getId() == 0) {
             cronJobInfo.setCreator(username);
@@ -291,15 +303,6 @@ public class CronJobInfoDTO extends EncryptEnableVariables {
             cronJobInfo.setCronExpression(null);
             cronJobInfo.setExecuteTime(cronJobCreateUpdateReq.getExecuteTime());
         }
-        if (CollectionUtils.isNotEmpty(cronJobCreateUpdateReq.getVariableValue())) {
-            cronJobInfo.setVariableValue(cronJobCreateUpdateReq.getVariableValue().stream()
-                .map(CronJobVariableDTO::fromVO).collect(Collectors.toList()));
-        } else {
-            cronJobInfo.setVariableValue(null);
-        }
-        cronJobInfo.setLastModifyUser(username);
-        cronJobInfo.setLastModifyTime(DateUtils.currentTimeSeconds());
-        cronJobInfo.setEnable(cronJobCreateUpdateReq.getEnable());
         cronJobInfo.setDelete(false);
         if (cronJobCreateUpdateReq.getNotifyOffset() != null) {
             cronJobInfo.setNotifyOffset(cronJobCreateUpdateReq.getNotifyOffset() * 60L);
