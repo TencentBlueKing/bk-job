@@ -29,3 +29,4 @@ INSERT INTO `application` (app_id, app_name, maintainers, bk_supplier_account,
 VALUES (2, '蓝鲸',
         'admin;test1;test2', '0',
         1, NULL, 'Asia/Shanghai',NULL,'1');
+INSERT INTO `application` (app_id, app_name, tenant_id) VALUES (3, '业务B', 'tenant-b');

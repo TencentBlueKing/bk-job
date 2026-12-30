@@ -100,6 +100,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -247,33 +248,25 @@ public class GlobalSettingsServiceImpl implements GlobalSettingsService {
     }
 
     @Override
-    public AccountNameRule getCurrentAccountNameRule(OSTypeEnum osType) {
-        String normalLang = LocaleUtils.getNormalLang(JobContextUtil.getUserLang());
-        GlobalSettingDTO currentNameRulesDTO;
-        String globalSettingKey;
-        if (normalLang.equals(LocaleUtils.LANG_EN) || normalLang.equals(LocaleUtils.LANG_EN_US)) {
-            //英文环境
-            globalSettingKey = GlobalSettingKeys.KEY_CURRENT_NAME_RULES_EN;
-        } else {
-            //中文环境
-            globalSettingKey = GlobalSettingKeys.KEY_CURRENT_NAME_RULES;
-        }
-        List<AccountNameRule> currentNameRules;
-        currentNameRulesDTO = globalSettingDAO.getGlobalSetting(globalSettingKey);
-        if (currentNameRulesDTO != null) {
-            currentNameRules = JsonUtils.fromJson(currentNameRulesDTO.getValue(),
-                new TypeReference<List<AccountNameRule>>() {
-                });
-            for (AccountNameRule rule : currentNameRules) {
-                if (rule.getOsType() == osType) {
-                    return rule;
-                }
+    public AccountNameRule getCurrentAccountNameRule(String tenantId, OSTypeEnum osType) {
+        for (AccountNameRule rule : getCurrentAccountNameRules(tenantId, this::getDefaultNameRules)) {
+            if (rule.getOsType() == osType) {
+                return rule;
             }
-        } else {
-            log.warn("Cannot find currentNameRules in language:{}, please check key:{} in database table job_manage" +
-                ".global_setting", normalLang, globalSettingKey);
         }
         return null;
+    }
+
+    private List<AccountNameRule> getCurrentAccountNameRules(String tenantId,
+                                                             Supplier<List<AccountNameRule>> defaultRules) {
+        String key = JobContextUtil.isEnglishLocale() ? GlobalSettingKeys.KEY_CURRENT_NAME_RULES_EN
+            : GlobalSettingKeys.KEY_CURRENT_NAME_RULES;
+        GlobalSettingDTO setting = globalSettingDAO.getGlobalSetting(key, tenantId);
+        if (setting == null) {
+            return defaultRules.get();
+        }
+        return JsonUtils.fromJson(setting.getValue(), new TypeReference<List<AccountNameRule>>() {
+        });
     }
 
     // 默认账号命名规则：Linux
@@ -283,7 +276,8 @@ public class GlobalSettingsServiceImpl implements GlobalSettingsService {
     // 默认账号命名规则：Database
     private static final String DEFAULT_ACCOUNT_NAME_RULE_DATABASE = "^[a-zA-Z0-9\\.\\-\\_]{1,16}$";
 
-    private List<AccountNameRule> getDefaultNameRules(Locale locale) {
+    private List<AccountNameRule> getDefaultNameRules() {
+        Locale locale = JobContextUtil.isEnglishLocale() ? Locale.ENGLISH : Locale.CHINA;
         List<AccountNameRule> defaultNameRules = new ArrayList<>();
         defaultNameRules.add(new AccountNameRule(OSTypeEnum.LINUX, DEFAULT_ACCOUNT_NAME_RULE_LINUX,
             i18nService.getI18n(locale, "job.manage.globalsettings.defaultNameRules.description.linux")));
@@ -296,33 +290,9 @@ public class GlobalSettingsServiceImpl implements GlobalSettingsService {
 
     @Override
     public AccountNameRulesWithDefaultVO getAccountNameRules() {
-        String normalLang = LocaleUtils.getNormalLang(JobContextUtil.getUserLang());
-        String tenantId = JobContextUtil.getTenantId();
-        List<AccountNameRule> defaultNameRules;
-        GlobalSettingDTO currentNameRulesDTO;
-        if (normalLang.equals(LocaleUtils.LANG_EN) || normalLang.equals(LocaleUtils.LANG_EN_US)) {
-            //英文环境
-            defaultNameRules = getDefaultNameRules(Locale.ENGLISH);
-            currentNameRulesDTO = globalSettingDAO.getGlobalSetting(
-                GlobalSettingKeys.KEY_CURRENT_NAME_RULES_EN,
-                tenantId
-            );
-        } else {
-            //中文环境
-            defaultNameRules = getDefaultNameRules(Locale.CHINA);
-            currentNameRulesDTO = globalSettingDAO.getGlobalSetting(
-                GlobalSettingKeys.KEY_CURRENT_NAME_RULES,
-                tenantId
-            );
-        }
-        List<AccountNameRule> currentNameRules;
-        if (currentNameRulesDTO != null) {
-            currentNameRules = JsonUtils.fromJson(currentNameRulesDTO.getValue(),
-                new TypeReference<List<AccountNameRule>>() {
-                });
-        } else {
-            currentNameRules = defaultNameRules;
-        }
+        List<AccountNameRule> defaultNameRules = getDefaultNameRules();
+        List<AccountNameRule> currentNameRules = getCurrentAccountNameRules(JobContextUtil.getTenantId(),
+            () -> defaultNameRules);
         return new AccountNameRulesWithDefaultVO(currentNameRules.stream()
             .map(it -> new AccountNameRuleVO(it.getOsType(), it.getExpression(), it.getDescription()))
             .collect(Collectors.toList()),

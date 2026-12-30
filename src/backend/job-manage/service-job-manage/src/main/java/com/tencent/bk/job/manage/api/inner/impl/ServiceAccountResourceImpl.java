@@ -149,7 +149,8 @@ public class ServiceAccountResourceImpl implements ServiceAccountResource {
     public InternalResponse<ServiceAccountDTO> saveOrGetAccount(String username, Long createTime, Long lastModifyTime,
                                                                 String lastModifyUser, Long appId,
                                                                 AccountCreateUpdateReq accountCreateUpdateReq) {
-        if (!accountService.checkCreateParam(accountCreateUpdateReq, true, true)) {
+        String tenantId = tenantService.getTenantIdByAppId(appId);
+        if (!accountService.checkCreateParam(tenantId, accountCreateUpdateReq, true, true)) {
             throw new InvalidParamException(ErrorCode.ILLEGAL_PARAM);
         }
         AccountDTO accountDTO =
@@ -185,12 +186,13 @@ public class ServiceAccountResourceImpl implements ServiceAccountResource {
                                       Long appId,
                                       AccountCreateUpdateReq accountCreateUpdateReq) {
         AppResourceScope appResourceScope = appScopeMappingService.getAppResourceScope(appId, null, null);
-        User user = userLocalCache.getUser(tenantService.getTenantIdByAppId(appId), username);
+        String tenantId = tenantService.getTenantIdByAppId(appId);
+        User user = userLocalCache.getUser(tenantId, username);
         AuthResult authResult = accountAuthService.authCreateAccount(user, appResourceScope);
         if (!authResult.isPass()) {
             throw new PermissionDeniedException(authResult);
         }
-        accountService.checkCreateParam(accountCreateUpdateReq, true, true);
+        accountService.checkCreateParam(tenantId, accountCreateUpdateReq, true, true);
 
         AccountDTO newAccount = accountService.buildCreateAccountDTO(username, appResourceScope.getAppId(),
             accountCreateUpdateReq);

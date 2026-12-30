@@ -24,8 +24,8 @@
 
 package com.tencent.bk.job.manage.dao;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +34,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * @since 5/11/2019 12:09
@@ -50,8 +52,11 @@ public class ApplicationDAOImplIntegrationTest {
     @Autowired
     private ApplicationDAO applicationDAO;
 
-    @BeforeEach
-    void initTest() {
-
+    @Test
+    @DisplayName("按业务 ID 查询所属租户，业务不存在时返回 null")
+    void getTenantIdByAppId() {
+        assertThat(applicationDAO.getTenantIdByAppId(2L)).isEqualTo("default");
+        assertThat(applicationDAO.getTenantIdByAppId(3L)).isEqualTo("tenant-b");
+        assertThat(applicationDAO.getTenantIdByAppId(4L)).isNull();
     }
 }
