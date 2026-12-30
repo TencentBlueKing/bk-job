@@ -36,8 +36,9 @@ import lombok.extern.slf4j.Slf4j;
 public class BizSetEventHandler extends AbstractResourceScopeEventHandler<BizSetEventDetail> {
 
     public BizSetEventHandler(ApplicationService applicationService,
-                              String tenantId) {
-        super(applicationService, tenantId);
+                              String tenantId,
+                              String supplierAccount) {
+        super(applicationService, tenantId, supplierAccount);
     }
 
     @Override

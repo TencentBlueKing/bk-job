@@ -46,7 +46,6 @@ import com.tencent.bk.job.common.constant.ErrorCode;
 import com.tencent.bk.job.common.constant.HttpMethodEnum;
 import com.tencent.bk.job.common.esb.config.AppProperties;
 import com.tencent.bk.job.common.esb.config.BkApiGatewayProperties;
-import com.tencent.bk.job.common.esb.model.EsbReq;
 import com.tencent.bk.job.common.esb.model.EsbResp;
 import com.tencent.bk.job.common.exception.InternalCmdbException;
 import com.tencent.bk.job.common.paas.user.IVirtualAdminAccountProvider;
@@ -97,7 +96,7 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
      * @return 业务集数量
      */
     public int searchBizSetCount(String tenantId) {
-        SearchBizSetReq req = EsbReq.buildRequest(SearchBizSetReq.class, cmdbSupplierAccount);
+        SearchBizSetReq req = new SearchBizSetReq();
         Page page = new Page();
         page.setStart(0);
         page.setLimit(0);
@@ -184,7 +183,7 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
      * @return 业务集信息列表
      */
     private List<BizSetInfo> searchBizSet(String tenantId, CmdbFilter filter, int start, int limit) {
-        SearchBizSetReq req = makeCmdbBaseReq(SearchBizSetReq.class);
+        SearchBizSetReq req = new SearchBizSetReq();
         Page page = new Page();
         page.setEnableCount(false);
         page.setStart(start);
@@ -218,7 +217,7 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
      * @return 业务数量
      */
     private int searchBizCountInBusinessSet(String tenantId, long bizSetId) {
-        SearchBizInBusinessReq req = makeCmdbBaseReq(SearchBizInBusinessReq.class);
+        SearchBizInBusinessReq req = new SearchBizInBusinessReq();
         req.setBizSetId(bizSetId);
         Page page = new Page();
         page.setEnableCount(true);
@@ -266,7 +265,7 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
     }
 
     private List<BizInfo> searchBizInBizSet(String tenantId, long bizSetId, int start, int limit) {
-        SearchBizInBusinessReq req = makeCmdbBaseReq(SearchBizInBusinessReq.class);
+        SearchBizInBusinessReq req = new SearchBizInBusinessReq();
         req.setBizSetId(bizSetId);
         Page page = new Page();
         page.setEnableCount(false);
@@ -309,10 +308,10 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
 
     @Override
     public ResourceWatchResult<BizSetEventDetail> getBizSetEvents(String tenantId, Long startTime, String cursor) {
-        ResourceWatchReq req = makeCmdbBaseReq(ResourceWatchReq.class);
+        ResourceWatchReq req = new ResourceWatchReq();
         req.setFields(Arrays.asList(
             "bk_biz_set_id", "bk_biz_set_name", "bk_biz_maintainer",
-            "bk_supplier_account", "time_zone", "language", "default"));
+            "time_zone", "language", "default"));
         req.setResource("biz_set");
         req.setCursor(cursor);
         req.setStartTime(startTime);
@@ -341,7 +340,7 @@ public class BizSetCmdbClient extends BaseCmdbClient implements IBizSetCmdbClien
     public ResourceWatchResult<BizSetRelationEventDetail> getBizSetRelationEvents(String tenantId,
                                                                                   Long startTime,
                                                                                   String cursor) {
-        ResourceWatchReq req = makeCmdbBaseReq(ResourceWatchReq.class);
+        ResourceWatchReq req = new ResourceWatchReq();
         req.setFields(Arrays.asList("bk_biz_set_id", "bk_biz_ids"));
         req.setResource("biz_set_relation");
         req.setCursor(cursor);

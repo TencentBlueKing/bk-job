@@ -43,8 +43,6 @@ public class BizEventDetail {
     private Long bizId;
     @JsonProperty("bk_biz_name")
     private String appName;
-    @JsonProperty("bk_supplier_account")
-    private String supplierAccount;
     @JsonProperty("time_zone")
     private String timezone;
     @JsonProperty("language")
@@ -58,7 +56,6 @@ public class BizEventDetail {
             new ResourceScope(ResourceScopeTypeEnum.BIZ, String.valueOf(bizId))
         );
         applicationDTO.setName(appName);
-        applicationDTO.setBkSupplierAccount(supplierAccount);
         applicationDTO.setTimeZone(timezone);
         applicationDTO.setLanguage(language);
         applicationDTO.setDeFault(deFault);
