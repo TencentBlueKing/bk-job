@@ -25,7 +25,11 @@
 package com.tencent.bk.job.manage.api.inner;
 
 import com.tencent.bk.job.common.annotation.InternalAPI;
+import com.tencent.bk.job.common.constant.JobCommonHeaders;
+import com.tencent.bk.job.common.model.InternalResponse;
 import com.tencent.bk.job.common.model.Response;
+import com.tencent.bk.job.manage.api.common.constants.task.TaskScriptSourceEnum;
+import com.tencent.bk.job.manage.model.inner.ServiceReferencedScriptDTO;
 import com.tencent.bk.job.manage.model.web.vo.task.TaskPlanVO;
 import com.tencent.bk.job.manage.model.web.vo.task.TaskTemplateVO;
 import com.tentent.bk.job.common.api.feign.annotation.SmartFeignClient;
@@ -34,8 +38,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 提供给job-backup的API
@@ -44,6 +53,35 @@ import java.util.List;
 @SmartFeignClient(value = "job-manage", contextId = "backupResource")
 @InternalAPI
 public interface ServiceBackupResource {
+
+    @Operation(summary = "批量查询导出权限申请所需的资源名称")
+    @PostMapping("/service/app/{appId}/backup/resourceNames/{resourceType}")
+    InternalResponse<Map<String, String>> getExportResourceNames(
+        @PathVariable("appId") Long appId,
+        @PathVariable("resourceType") String resourceType,
+        @RequestBody List<String> resourceIds
+    );
+
+    @Operation(summary = "按模板批量查询执行方案 ID")
+    @PostMapping("/service/app/{appId}/backup/planIds")
+    InternalResponse<Map<Long, List<Long>>> listPlanIdsByTemplateIds(
+        @PathVariable("appId") Long appId,
+        @RequestBody List<Long> templateIds
+    );
+
+    @Operation(summary = "按来源分组查询模板和执行方案引用的脚本 ID")
+    @PostMapping("/service/backup/referencedScriptIds")
+    InternalResponse<Map<TaskScriptSourceEnum, Set<String>>> listReferencedScriptIds(
+        @RequestBody ServiceReferencedScriptDTO query
+    );
+
+    @Operation(summary = "统计指定脚本 ID 中属于当前租户的公共脚本数量")
+    @PostMapping("/service/backup/publicScripts/count")
+    InternalResponse<Integer> countPublicScriptsByIds(
+        @RequestHeader(JobCommonHeaders.BK_TENANT_ID) String tenantId,
+        @RequestBody Set<String> scriptIds
+    );
+
     @Operation(summary = "根据模版 ID 获取模版信息")
     @GetMapping("/service/app/{appId}/template/{templateId}")
     Response<TaskTemplateVO> getTemplateById(

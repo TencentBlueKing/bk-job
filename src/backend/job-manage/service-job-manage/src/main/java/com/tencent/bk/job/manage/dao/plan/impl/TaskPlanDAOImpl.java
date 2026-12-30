@@ -57,6 +57,7 @@ import org.springframework.stereotype.Repository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -136,6 +137,17 @@ public class TaskPlanDAOImpl implements TaskPlanDAO {
             result.map(record -> taskPlanIdList.add(record.get(TABLE.ID).longValue()));
         }
         return taskPlanIdList;
+    }
+
+    @Override
+    public Map<Long, List<Long>> listPlanIdsByTemplateIds(Long appId, List<Long> templateIds) {
+        return context.select(TABLE.TEMPLATE_ID, TABLE.ID)
+            .from(TABLE)
+            .where(TABLE.APP_ID.eq(ULong.valueOf(appId)))
+            .and(TABLE.TEMPLATE_ID.in(templateIds))
+            .and(TABLE.IS_DELETED.eq(UByte.valueOf(0)))
+            .and(TABLE.TYPE.eq(UByte.valueOf(TaskPlanTypeEnum.NORMAL.getType())))
+            .fetchGroups(record -> record.value1().longValue(), record -> record.value2().longValue());
     }
 
     @Override

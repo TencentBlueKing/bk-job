@@ -25,6 +25,7 @@
 package com.tencent.bk.job.backup.api.web.impl;
 
 import com.tencent.bk.job.backup.api.web.WebBackupResource;
+import com.tencent.bk.job.backup.auth.ExportAuthService;
 import com.tencent.bk.job.backup.config.BackupStorageConfig;
 import com.tencent.bk.job.backup.constant.BackupJobStatusEnum;
 import com.tencent.bk.job.backup.constant.Constant;
@@ -90,6 +91,7 @@ public class WebBackupResourceImpl implements WebBackupResource {
     private final ArtifactoryHelper artifactoryHelper;
     private final BackupStorageConfig backupStorageConfig;
     private final ExportJobExecutor exportJobExecutor;
+    private final ExportAuthService exportAuthService;
 
     @Autowired
     public WebBackupResourceImpl(ImportJobService importJobService,
@@ -99,7 +101,8 @@ public class WebBackupResourceImpl implements WebBackupResource {
                                  ArtifactoryClient artifactoryClient,
                                  ArtifactoryHelper artifactoryHelper,
                                  BackupStorageConfig backupStorageConfig,
-                                 ExportJobExecutor exportJobExecutor) {
+                                 ExportJobExecutor exportJobExecutor,
+                                 ExportAuthService exportAuthService) {
         this.importJobService = importJobService;
         this.exportJobService = exportJobService;
         this.logService = logService;
@@ -108,6 +111,7 @@ public class WebBackupResourceImpl implements WebBackupResource {
         this.artifactoryHelper = artifactoryHelper;
         this.backupStorageConfig = backupStorageConfig;
         this.exportJobExecutor = exportJobExecutor;
+        this.exportAuthService = exportAuthService;
     }
 
     @Override
@@ -138,6 +142,7 @@ public class WebBackupResourceImpl implements WebBackupResource {
         }
         exportJobInfoDTO.setTemplateInfo(exportRequest.getTemplateInfo().stream()
             .map(BackupTemplateInfoDTO::fromVO).collect(Collectors.toList()));
+        exportAuthService.authExport(JobContextUtil.getUser(), appResourceScope, exportJobInfoDTO.getTemplateInfo());
         String id = exportJobService.startExport(exportJobInfoDTO);
         ExportInfoVO exportInfoVO = new ExportInfoVO();
         exportInfoVO.setId(id);

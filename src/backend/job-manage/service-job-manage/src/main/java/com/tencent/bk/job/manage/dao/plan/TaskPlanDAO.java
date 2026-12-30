@@ -33,6 +33,7 @@ import com.tencent.bk.job.manage.model.dto.task.TaskPlanInfoDTO;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @since 3/10/2019 21:59
@@ -46,6 +47,13 @@ public interface TaskPlanDAO {
      * @return 执行方案ID列表
      */
     List<Long> listTaskPlanIds(Long templateId);
+
+    /**
+     * 批量查询业务下各模板的执行方案 ID
+     *
+     * @return 模板 ID 与执行方案 ID 列表的映射
+     */
+    Map<Long, List<Long>> listPlanIdsByTemplateIds(Long appId, List<Long> templateIds);
 
     /**
      * 根据模版 ID 拉取关联的执行方案信息

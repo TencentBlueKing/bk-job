@@ -28,6 +28,7 @@ import com.tencent.bk.job.common.model.PageData;
 import com.tencent.bk.job.common.model.User;
 import com.tencent.bk.job.manage.api.common.constants.JobResourceStatusEnum;
 import com.tencent.bk.job.manage.api.common.constants.script.ScriptTypeEnum;
+import com.tencent.bk.job.manage.api.common.constants.task.TaskScriptSourceEnum;
 import com.tencent.bk.job.manage.model.dto.ScriptBasicDTO;
 import com.tencent.bk.job.manage.model.dto.ScriptDTO;
 import com.tencent.bk.job.manage.model.dto.ScriptSyncTemplateStepDTO;
@@ -42,11 +43,26 @@ import com.tencent.bk.job.manage.model.web.vo.TagCountVO;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 脚本管理通用实现
  */
 public interface ScriptManager {
+
+    /**
+     * 查询模板和执行方案引用的脚本 ID，按脚本来源分组去重，不包含手工录入的脚本。
+     *
+     * @param templateIds 所选模板 ID 列表
+     * @param planIds     所选执行方案 ID 列表
+     * @return 业务脚本（CITING）和公共脚本（PUBLIC）的 ID 集合，无引用的来源不返回
+     */
+    Map<TaskScriptSourceEnum, Set<String>> listReferencedScriptIds(List<Long> templateIds, List<Long> planIds);
+
+    /**
+     * 统计指定脚本 ID 中属于当前租户的公共脚本数量。
+     */
+    int countPublicScriptsByIds(String tenantId, Set<String> scriptIds);
 
     /**
      * 根据ID查询脚本版本
